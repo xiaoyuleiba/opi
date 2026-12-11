@@ -9,7 +9,7 @@ OPI 3.0.0 需要 ORCA 7.0.0 或更高版本。若仍使用 ORCA 6.1.1，请继�
 | `Output` 的 getter 用法不当时仍可期待 `None` | 调用不当会抛出异常，例如 `OpiOutputNotParsedError`、`OpiOutputIndexError` 或 `TypeError`。`None` 仍表示输出中没有该值。 |
 | `get_hl_gap()` 返回单个能隙 | 现在返回分别在 α、β 轨道内求得的能隙（eV）；限制性计算返回 `(gap, None)`。 |
 | 自定义块类继承 `Block` | 现在继承抽象基类 `BlockABC`；`Block` 用于创建任意块。 |
-| `Input.add_blocks()` 忽略已添加的同类块 | 现在会合并；重复添加同类块可能改变最终写出的输入。 |
+| OPI `v2.0.0` 发布版的 `Input.add_blocks()` 默认忽略重复添加的同名块 | OPI 3 默认合并同名块，后传入的非 `None` 值覆盖原值。OPI 2 中文归档所依据的后续提交也已采用合并行为。 |
 | 用 `SimpleKeyword` 表示一个关键字 | 单个关键字现在由 `ORCAKeyword` 表示；`SimpleKeyword` 是各关键字组的集合。 |
 | `Runner.run_orca()` 或 `run_orca_plot()` 使用 `silent` | 改用 `stdout` 和 `stderr`；`BaseRunner.run()` 返回 `RunResult`。 |
 | `Solvation`、`Wft.HF` 或 `Wft.HF_3C` | 分别改为 `SolvationOption`、`Method.HF` 或 `Method.HF_3C`。 |
