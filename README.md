@@ -124,4 +124,4 @@ For commercial inquiries contact us directly at [info@faccts.de](mailto:info@fac
 
 ## 中文文档
 
-完整中文手册源码、目录说明及 HTML 构建方法见 [docs_zh/README.md](docs_zh/README.md)。
+手册源码、目录说明及 HTML 构建方法：[OPI 2 / ORCA 6.1.1（归档）](docs_zh_opi2/README.md) · [OPI 3.0.0 / ORCA 7](docs_zh_opi3/README.md)。
