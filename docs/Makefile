@@ -1,4 +1,6 @@
 SPHINXOPTS    ?=
+LATEXMKOPTS  ?= -interaction=nonstopmode -halt-on-error -file-line-error
+INKSCAPE     ?= $(or $(wildcard /Applications/Inkscape.app/Contents/MacOS/inkscape),inkscape)
 SOURCEDIR     = .
 BUILDDIR      = _build
 VENV_DIR      = .venv
@@ -22,7 +24,7 @@ distclean: clean clean_api
 	rm -rf $(VENV_DIR)/
 
 $(VENV_DIR)/bin/uv:
-	@if [ ! -d "$(VENV_DIR)/bin/activate" ]; then \
+	@if [ ! -f "$(VENV_DIR)/bin/activate" ]; then \
 		python3 -m venv $(VENV_DIR); \
 		source $(VENV_ACTIVATE) && $(PYTHON) -m pip install --upgrade pip; \
 	fi
@@ -31,13 +33,26 @@ $(VENV_DIR)/bin/uv:
 	fi
 
 sphinx: $(VENV_DIR)/bin/uv
-	source $(VENV_ACTIVATE) && $(PYTHON) -m uv sync --active --group docs --no-editable --locked --no-python-downloads
+	source $(VENV_ACTIVATE) && $(VENV_DIR)/bin/uv sync --active --group docs --no-editable --locked --no-python-downloads
 
 auto: sphinx
 	source $(VENV_ACTIVATE) && $(SPHINXAUTO) --re-ignore $(BUILDDIR) $(SOURCEDIR) $(BUILDDIR)/html
 
 html: sphinx
-	source $(VENV_ACTIVATE) && $(SPHINXBUILD) . $(BUILDDIR)/html
+	source $(VENV_ACTIVATE) && $(SPHINXBUILD) $(SPHINXOPTS) . $(BUILDDIR)/html
+
+latex: sphinx
+	source $(VENV_ACTIVATE) && $(SPHINXBUILD) $(SPHINXOPTS) -D "inkscape_converter_bin=$(INKSCAPE)" -b latex . "$(BUILDDIR)/latex"
+
+latexpdf: pdf
+
+pdf: check-pdf-tools latex
+	$(MAKE) -C "$(BUILDDIR)/latex" all-pdf LATEXMKOPTS="-lualatex $(LATEXMKOPTS)"
+
+check-pdf-tools:
+	@for tool in latexmk lualatex makeindex "$(INKSCAPE)"; do \
+		command -v "$$tool" >/dev/null || { echo "PDF build requires $$tool. See docs/README.md." >&2; exit 1; }; \
+	done
 
 # > Phony targets
-.PHONY: auto clean clean_generated distclean html sphinx
+.PHONY: auto clean clean_api distclean html sphinx latex latexpdf pdf check-pdf-tools

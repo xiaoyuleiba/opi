@@ -44,6 +44,7 @@ extensions = [
     "sphinx_design",
     "myst_nb",
     "autoapi.extension",
+    "sphinxcontrib.inkscapeconverter",
 ]
 
 # >myst_nb settings
@@ -175,18 +176,34 @@ htmlhelp_basename = "ORCA Python Interface Docs"
 # > -- Options for LaTeX output ---------------------------------------------
 
 latex_elements = {
-    # The paper size ('letterpaper' or 'a4paper').
-    #
-    # 'papersize': 'letterpaper',
-    # The font size ('10pt', '11pt' or '12pt').
-    #
-    # 'pointsize': '10pt',
-    # Additional stuff for the LaTeX preamble.
-    #
-    # 'preamble': '',
-    # Latex figure (float) alignment
-    #
-    # 'figure_align': 'htbp',
+    "papersize": "a4paper",
+    # AutoAPI nests parameter descriptions inside method and class lists.
+    "maxlistdepth": "20",
+    "polyglossia": "",
+    "babel": r"\usepackage{babel}",
+    # Avoid requiring the operating system's FreeFont family.
+    "fontpkg": r'''
+\directlua{luaotfload.add_fallback("opi-symbols", {"file:DejaVuSans.ttf:mode=harf;"})}
+\setmainfont{lmroman10-regular.otf}[RawFeature={fallback=opi-symbols},
+  BoldFont=lmroman10-bold.otf, ItalicFont=lmroman10-italic.otf,
+  BoldItalicFont=lmroman10-bolditalic.otf]
+\setsansfont{lmsans10-regular.otf}[RawFeature={fallback=opi-symbols},
+  BoldFont=lmsans10-bold.otf, ItalicFont=lmsans10-oblique.otf,
+  BoldItalicFont=lmsans10-boldoblique.otf]
+\setmonofont{lmmono10-regular.otf}[RawFeature={fallback=opi-symbols},
+  BoldFont=lmmonolt10-bold.otf, ItalicFont=lmmono10-italic.otf,
+  BoldItalicFont=lmmonolt10-boldoblique.otf]
+''',
+    "preamble": r'''
+\usepackage[scheme=plain,fontset=fandol]{ctex}
+\usepackage{newunicodechar}
+\newfontfamily\opiliterals{DejaVuSans.ttf}
+\newunicodechar{⁻}{{\opiliterals\char"207B}}
+\newunicodechar{💡}{[提示]}
+\newunicodechar{🔗}{[链接]}
+\newunicodechar{📚}{[参考资料]}
+\setlength{\headheight}{14pt}
+''',
 }
 
 # > Grouping the document tree into LaTeX files. List of tuples
@@ -244,7 +261,29 @@ class InjectNotebookButtons(SphinxTransform):
             self.document.insert(0, nodes.raw('', html, format='html'))
 
 
+def normalize_uvvis_math(app, docname, source):
+    """Keep MyST from parsing the UV/Vis sum rule as inline math.
+
+    Normalize only the source supplied to Sphinx. The original notebook,
+    including its code, metadata, and stored results, stays untouched.
+    """
+    if not app.config.opi_uvvis_math_fix or docname != "contents/notebooks/uvvis_spectrum":
+        return
+    notebook = json.loads(source[0])
+    for cell in notebook["cells"]:
+        if cell["cell_type"] == "markdown" and cell.get("id") == "25fbca3f":
+            lines = cell["source"]
+            for index, line in enumerate(lines):
+                math = line.strip()
+                if math.startswith("$$ ") and math.endswith(" $$") and "2.3151" in math:
+                    lines[index] = f"\n$$\n{math[3:-3]}\n$$\n\n"
+                    source[0] = json.dumps(notebook, ensure_ascii=False)
+                    return
+
+
 def setup(app):
+    app.add_config_value("opi_uvvis_math_fix", True, "env", types=[bool])
+    app.connect("source-read", normalize_uvvis_math)
     app.connect("autodoc-process-docstring", translate_api_docstring, priority=100)
     app.add_transform(InjectNotebookButtons)
     app.add_css_file("fontawesome/css/all.min.css")
@@ -304,4 +343,6 @@ def translate_api_docstring(app, what, name, obj, options, lines):
 # Metadata for translated export formats.
 epub_title = html_title
 epub_language = "zh-CN"
-latex_engine = "xelatex"
+latex_engine = "lualatex"
+# Use makeindex, including on installations without xindy.
+latex_use_xindy = False

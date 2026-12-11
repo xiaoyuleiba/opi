@@ -78,6 +78,15 @@ make html
 
 This requires [`uv`](https://github.com/astral-sh/uv) which by default is also installed by the `Makefile`.
 
+Build the PDF editions from the repository root (LuaLaTeX, latexmk, and Inkscape required):
+
+```sh
+make -C docs pdf           # English: docs/_build/latex/OPI-en.pdf
+make -C docs_zh_opi3 pdf   # 中文：docs_zh_opi3/_build/latex/OPI-zh.pdf
+```
+
+See the [English build guide](docs/README.md) or [中文构建说明](docs_zh_opi3/README.md) for dependencies and TeX-only builds.
+
 ## License
 
 ### Open Source License

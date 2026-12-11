@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
+import json
 import os
 import sys
 from subprocess import check_output, CalledProcessError, TimeoutExpired
@@ -44,6 +45,7 @@ extensions = [
     "sphinx_design",
     "myst_nb",
     "autoapi.extension",
+    "sphinxcontrib.inkscapeconverter",
 ]
 
 # >myst_nb settings
@@ -131,7 +133,7 @@ else:
 
 
 # > Language
-language = "English"
+language = "en"
 
 # > Exclude patterns
 exclude_patterns = [
@@ -207,26 +209,45 @@ htmlhelp_basename = "ORCA Python Interface Docs"
 
 # > -- Options for LaTeX output ---------------------------------------------
 
+latex_engine = "lualatex"
+latex_use_xindy = False
 latex_elements = {
-    # The paper size ('letterpaper' or 'a4paper').
-    #
-    # 'papersize': 'letterpaper',
-    # The font size ('10pt', '11pt' or '12pt').
-    #
-    # 'pointsize': '10pt',
-    # Additional stuff for the LaTeX preamble.
-    #
-    # 'preamble': '',
-    # Latex figure (float) alignment
-    #
-    # 'figure_align': 'htbp',
+    "papersize": "a4paper",
+    "maxlistdepth": "20",
+    "polyglossia": "",
+    "babel": r"\usepackage[english]{babel}",
+    # Load the OpenType files from TeX Live instead of relying on OS fonts.
+    "fontpkg": r'''
+\directlua{luaotfload.add_fallback("opi-symbols", {"file:DejaVuSans.ttf:mode=harf;"})}
+\setmainfont{lmroman10-regular.otf}[
+  BoldFont=lmroman10-bold.otf, ItalicFont=lmroman10-italic.otf,
+  BoldItalicFont=lmroman10-bolditalic.otf,
+  RawFeature={fallback=opi-symbols}]
+\setsansfont{lmsans10-regular.otf}[
+  BoldFont=lmsans10-bold.otf, ItalicFont=lmsans10-oblique.otf,
+  BoldItalicFont=lmsans10-boldoblique.otf,
+  RawFeature={fallback=opi-symbols}]
+\setmonofont{lmmono10-regular.otf}[
+  BoldFont=lmmonolt10-bold.otf, ItalicFont=lmmono10-italic.otf,
+  BoldItalicFont=lmmonolt10-boldoblique.otf,
+  RawFeature={fallback=opi-symbols}]
+''',
+    # Keep the sign in units such as cm⁻¹ and provide print labels for icons.
+    "preamble": r'''
+\usepackage{newunicodechar}
+\newfontfamily\opiliterals{DejaVuSans.ttf}
+\newunicodechar{⁻}{{\opiliterals\char"207B}}
+\newunicodechar{💡}{[Tip]}
+\newunicodechar{🔗}{[Link]}
+\newunicodechar{📚}{[Reference]}
+''',
 }
 
 # > Grouping the document tree into LaTeX files. List of tuples
 # > (source start file, target name, title,
 # >  author, documentclass [howto, manual, or own class]).
 latex_documents = [
-    (master_doc, "DOCS.tex", "DOCS Documentation", "FACCTS", "manual"),
+    (master_doc, "OPI-en.tex", project, author, "manual"),
 ]
 
 # > -- Options for manual page output ---------------------------------------
@@ -277,6 +298,28 @@ class InjectNotebookButtons(SphinxTransform):
             self.document.insert(0, nodes.raw('', html, format='html'))
 
 
+def normalize_uvvis_math(app, docname, source):
+    """Keep MyST from parsing the UV/Vis sum rule as inline math.
+
+    Normalize only the source supplied to Sphinx. The original notebook,
+    including its code, metadata, and stored results, stays untouched.
+    """
+    if not app.config.opi_uvvis_math_fix or docname != "contents/notebooks/uvvis_spectrum":
+        return
+    notebook = json.loads(source[0])
+    for cell in notebook["cells"]:
+        if cell["cell_type"] == "markdown" and cell.get("id") == "25fbca3f":
+            lines = cell["source"]
+            for index, line in enumerate(lines):
+                math = line.strip()
+                if math.startswith("$$ ") and math.endswith(" $$") and "2.3151" in math:
+                    lines[index] = f"\n$$\n{math[3:-3]}\n$$\n\n"
+                    source[0] = json.dumps(notebook, ensure_ascii=False)
+                    return
+
+
 def setup(app):
+    app.add_config_value("opi_uvvis_math_fix", True, "env", types=[bool])
+    app.connect("source-read", normalize_uvvis_math)
     app.add_transform(InjectNotebookButtons)
     app.add_css_file("fontawesome/css/all.min.css")

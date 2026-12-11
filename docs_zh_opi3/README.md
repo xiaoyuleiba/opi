@@ -24,7 +24,21 @@ cd docs_zh_opi3
 make html
 ```
 
-生成入口为 `_build/html/index.html`。同一目录也支持 `make singlehtml`、`make epub` 和 `make latex`；后者仅生成 LaTeX 源码。HTML 构建使用 Notebook 已保存的输出，不执行 ORCA。若在未来的 fork 主分支上构建此版本，请用发布译本的提交或在 OPI v3.0.0 工作树中复制本目录，以免 AutoAPI 使用更晚的源码。
+生成入口为 `_build/html/index.html`。同一目录也支持 `make singlehtml` 和 `make epub`。HTML 构建使用 Notebook 已保存的输出，不执行 ORCA。若在未来的 fork 主分支上构建此版本，请用发布译本的提交或在 OPI v3.0.0 工作树中复制本目录，以免 AutoAPI 使用更晚的源码。
+
+### 构建 PDF（LuaLaTeX）
+
+在 `docs_zh_opi3/` 中运行：
+
+```bash
+make pdf
+```
+
+`make latexpdf` 是同义命令，PDF 位于 `_build/latex/OPI-zh.pdf`。`make latex` 只生成 LaTeX 源码，不编译。构建需要 LuaLaTeX、latexmk、makeindex、CTeX、LuaTeX-ja、Fandol 和 DejaVu 字体，以及用于将 SVG 转成 PDF 的 Inkscape。macOS 上可使用完整的 [MacTeX](https://tug.org/mactex/)；如找不到 TeX 命令，请把 `/Library/TeX/texbin` 加入 `PATH`。默认会查找 `/Applications/Inkscape.app` 或 `PATH` 中的 `inkscape`，也可传入 `make pdf INKSCAPE=/path/to/inkscape`。
+
+PDF 使用 Notebook 已保存的静态图片，不运行 ORCA，也不包含交互式分子查看器。此目标不会改变 Notebook 源文件。
+
+### 完整性检查
 
 在仓库根目录，从包含对应英文源树的提交运行：
 
