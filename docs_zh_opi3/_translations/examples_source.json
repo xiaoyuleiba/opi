@@ -1,0 +1,23 @@
+{
+  "source_repository": "https://github.com/faccts/opi",
+  "source_commit": "0b0220fbbdf18c3fc5574a0a2e6daa834cced5a1",
+  "source_directory": "examples",
+  "translation_directory": "examples_zh_opi3",
+  "language": "zh_CN",
+  "example_scripts": 93,
+  "resource_files": 99,
+  "translated": [
+    "README.md",
+    "Python comments",
+    "module docstrings"
+  ],
+  "preserved": [
+    "file names and directory hierarchy",
+    "executable Python code",
+    "runtime strings and data keys",
+    "formulas, inline code and reference URLs",
+    "input structures and existing calculation results"
+  ],
+  "validation": "python3 docs_zh_opi3/_tools/check_examples_translation.py",
+  "source_tag": "v3.0.0"
+}

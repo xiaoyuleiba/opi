@@ -1,0 +1,46 @@
+{
+  "upstream_repository": "https://github.com/faccts/opi",
+  "upstream_commit": "0b0220fbbdf18c3fc5574a0a2e6daa834cced5a1",
+  "source_directory": "docs",
+  "translation_directory": "docs_zh_opi3",
+  "language": "zh_CN",
+  "markdown_documents": 6,
+  "notebooks": 22,
+  "translated_scripts": 14,
+  "script_translation_scope": [
+    "tutorial comments",
+    "inline comments",
+    "function docstrings"
+  ],
+  "api_translation_entries": 2529,
+  "notebook_execution": "off",
+  "preserved": [
+    "relative source paths",
+    "code cells",
+    "notebook outputs",
+    "metadata",
+    "mathematics",
+    "code blocks",
+    "script executable code and runtime strings",
+    "images",
+    "static assets",
+    "templates",
+    "citations"
+  ],
+  "navigation_adjustments": [
+    "index.md: API link points to contents/api/index",
+    "index.md: tutorial card points to local how_to_opi.ipynb"
+  ],
+  "formatting_adjustments": [
+    "First horizontal rule after title omitted in two community notebooks to satisfy docutils transition rules",
+    "Generated API docstrings: add missing list separation and parameter underline; render FCIDUMP example as a reStructuredText code block",
+    "Local AutoAPI template headings translated into Chinese",
+    "ChemTorch: preserve the upstream command verbatim and note its missing closing quote"
+  ],
+  "upstream_tag": "v3.0.0",
+  "minimum_orca_version": "7.0.0",
+  "api_translation_scope": "reuse OPI 2 catalog and translate selected OPI 3 additions; unmatched docstrings fall back to English",
+  "supplementary_markdown": [
+    "contents/migrate_from_v2.md"
+  ]
+}
