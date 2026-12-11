@@ -2,15 +2,21 @@ from abc import ABC
 from pathlib import Path
 from typing import Any, ClassVar
 
-from pydantic import BaseModel, ConfigDict, field_validator
+from pydantic import ConfigDict, field_validator
 
-from opi.input.blocks.util import InputFilePath, NoCaseDict
-from opi.input.simple_keywords import SimpleKeyword, Solvent
+from opi.input.blocks.util import (
+    CaseInsensitiveLiteralModel,
+    IndexedNumList,
+    InputFilePath,
+    NoCaseDict,
+    format_option,
+)
+from opi.input.simple_keywords import ORCAKeyword, Solvent
 
 __all__ = ["BlockABC"]
 
 
-class BlockABC(BaseModel, ABC):
+class BlockABC(CaseInsensitiveLiteralModel, ABC):
     """
     Base Class for Block.
     Each ORCA input block is defined in the module block_<block_name>.py
@@ -38,7 +44,7 @@ class BlockABC(BaseModel, ABC):
             Used to recognize that a runtime-named block refers to an already implemented block.
     """
 
-    model_config = ConfigDict(arbitrary_types_allowed=True)
+    model_config = ConfigDict(arbitrary_types_allowed=True, use_attribute_docstrings=True)
     _name: str
     aftercoord: bool = False
     _arbitrary: NoCaseDict = NoCaseDict()
@@ -265,7 +271,7 @@ class BlockABC(BaseModel, ABC):
         """
         s = f"%{self.name}\n"
         for key, value in self._arbitrary.items():  # print arbitrary key value pairs first
-            s += f"    {key} {value.lower()}\n"
+            s += format_option(key, value.lower())
         for (
             key,
             value,
@@ -273,10 +279,13 @@ class BlockABC(BaseModel, ABC):
             if value is not None:
                 if key == "aftercoord":  # skip aftercoord
                     continue
-                elif isinstance(value, SimpleKeyword | Solvent):
-                    s += f'    {key} "{str(value).lower()}"\n'  # add quotations if value is of type SimpleKeyword
+                elif isinstance(value, IndexedNumList):
+                    s += value.format_lines(key)  # one `key[index]=values` line per index
+                elif isinstance(value, ORCAKeyword | Solvent):
+                    # > add quotations if value is of type ORCAKeyword
+                    s += format_option(key, f'"{str(value).lower()}"')
                 else:
-                    s += f"    {key} {value}\n"  # print key value pairs as they are
+                    s += format_option(key, str(value))  # print key value pairs as they are
         s += "end"
 
         return s
@@ -319,7 +328,7 @@ class BlockABC(BaseModel, ABC):
         # > `model_dump()` does not include.
         new_block = self.model_copy(deep=True)
         # > `__dict__` holds the field values as they are, so nested blocks and arbitrary types
-        # > (e.g. `SimpleKeyword`) are carried over untouched instead of being serialized.
+        # > (e.g. `ORCAKeyword`) are carried over untouched instead of being serialized.
         for key, value in other.__dict__.items():
             if value is not None:
                 setattr(new_block, key, value)
@@ -367,3 +376,50 @@ class BlockABC(BaseModel, ABC):
             return InputFilePath(file=inp)
         else:
             return inp
+
+    @classmethod
+    def get_subclass_by_name(cls, name: str) -> type["BlockABC"]:
+        """
+        Look up a ``Block`` subclass by its class name or ORCA block name.
+
+        Matching is case-insensitive and checks both the Python class name
+        (e.g. ``"BlockScf"``) and the ORCA block name returned by the
+        subclass's ``get_block_name()`` (e.g. ``"scf"``).
+
+        Parameters
+        ----------
+        name : str
+            Class name or ORCA block name of the desired subclass.
+
+        Returns
+        -------
+        type[BlockABC]
+            The matching subclass.
+
+        Raises
+        ------
+        ValueError
+            If no subclass matches ``name``.
+        """
+        # Search for `BlockABC` class by OPI name
+        opi_block_name_matches = {sub.__name__.lower(): sub for sub in cls.__subclasses__()}
+        # Search for `BlockABC` class by ORCA block name
+        # > `get_block_name()` returns an already-normalized name, or None for a subclass that
+        # > defines no class-level `_name` — those cannot be looked up by ORCA block name.
+        orca_block_name_matches = {
+            block_name: sub
+            for sub in cls.__subclasses__()
+            if (block_name := sub.get_block_name()) is not None
+        }
+        # Collect matches across both criteria
+        all_matches = opi_block_name_matches.get(name.lower()) or orca_block_name_matches.get(
+            name.lower()
+        )
+
+        # If no match is found, raise ValueError
+        if all_matches is None:
+            raise ValueError(
+                f"No Block subclass found with name {name!r}. Available: {list(opi_block_name_matches.keys())}"
+            )
+
+        return all_matches

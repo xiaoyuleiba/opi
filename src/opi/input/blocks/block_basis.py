@@ -1,16 +1,20 @@
+import math
 import re
+from textwrap import indent
+from typing import Literal, Self
 
-from pydantic import BaseModel, ConfigDict, field_validator
+from pydantic import BaseModel, ConfigDict, field_validator, model_validator
 from pydantic_core.core_schema import ValidationInfo
 
 from opi.input.blocks import BlockABC
-from opi.input.blocks.util import InputFilePath
+from opi.input.blocks.util import NESTED_INDENT, InputFilePath
 from opi.input.simple_keywords import (
-    SimpleKeyword,
+    ORCAKeyword,
 )
 from opi.utils.element import Element
 
 __all__ = (
+    "BasisShell",
     "NewBasis",
     "FragBasis",
     "FragAux",
@@ -23,25 +27,121 @@ __all__ = (
 )
 
 
+class BasisShell(BaseModel):
+    """
+    Class to model a contracted shell of basis functions given explicitly in `NewBasis`.
+
+    Attributes
+    ----------
+    angmom: Literal["s", "p", "d", "f", "g", "h", "i", "k", "l", "m", "n"]
+        Angular momentum of the shell
+    primitives: list[tuple[float, float]]
+        Exponent and contraction coefficient of each primitive Gaussian
+
+    Examples
+    --------
+    >>> print(BasisShell(angmom="g", primitives=[(0.4203, 1.0)]))
+    G 1
+      1 0.4203 1.0
+    """
+
+    model_config = ConfigDict(validate_assignment=True)
+    angmom: Literal["s", "p", "d", "f", "g", "h", "i", "k", "l", "m", "n"]
+    primitives: list[tuple[float, float]]
+
+    @field_validator("angmom", mode="before")
+    @classmethod
+    def lowercase_angmom(cls, value: object) -> object:
+        """
+        ORCA prints the angular momentum in uppercase, so both cases are accepted.
+
+        Parameters
+        ----------
+        value : object
+        """
+        return value.lower() if isinstance(value, str) else value
+
+    @field_validator("primitives")
+    @classmethod
+    def check_primitives(cls, values: list[tuple[float, float]]) -> list[tuple[float, float]]:
+        """
+        Parameters
+        ----------
+        values : list[tuple[float, float]]
+        """
+        if not values:
+            raise ValueError("A shell needs at least one primitive")
+        for exponent, coefficient in values:
+            if not (math.isfinite(exponent) and exponent > 0):
+                raise ValueError("All exponents must be positive and finite")
+            if not math.isfinite(coefficient):
+                raise ValueError("All contraction coefficients must be finite")
+        return values
+
+    def __str__(self) -> str:
+        lines = [f"{self.angmom.upper()} {len(self.primitives)}"]
+        lines += [
+            f"{NESTED_INDENT}{i} {exponent} {coefficient}"
+            for i, (exponent, coefficient) in enumerate(self.primitives, start=1)
+        ]
+        return "\n".join(lines)
+
+
 class NewBasis(BaseModel):
     """
-    Class to model `newauxgto`, `addauxgto`,`newauxjgto`,`addauxjgto`,`newauxcgto`,`addauxcgto`,`newauxxgto`,`addauxxgto` attributes in `BlockBasis`.
+    Class to model `newgto`, `addgto`, `newauxgto`, `addauxgto`, `newauxjgto`, `addauxjgto`,
+    `newauxcgto`, `addauxcgto`, `newauxxgto`, `addauxxgto`, `newauxjkgto`, `addauxjkgto`, and
+    `newecp` attributes in `BlockBasis`.
+
+    The basis is either a basis set keyword or, except for `newecp`, a list of explicit shells.
 
     Attributes
     -----------
     element: `Element`
         Element for which basis is defined
-    basis: `SimpleKeyword`
+    basis: `ORCAKeyword` | None, default: None
         Basis set keyword to be defined
+    shells: list[BasisShell] | None, default: None
+        Explicit shells to be defined, in the given order
 
+    Examples
+    --------
+    Add a g shell to the basis set of bismuth:
+
+    >>> BlockBasis(
+    ...     addgto=NewBasis(
+    ...         element=Element.BISMUTH, shells=[BasisShell(angmom="g", primitives=[(0.4203, 1.0)])]
+    ...     )
+    ... )
     """
 
-    model_config = ConfigDict(arbitrary_types_allowed=True)
+    model_config = ConfigDict(arbitrary_types_allowed=True, validate_assignment=True)
     element: Element
-    basis: SimpleKeyword
+    basis: ORCAKeyword | None = None
+    shells: list[BasisShell] | None = None
+
+    @model_validator(mode="after")
+    def check_basis_or_shells(self) -> Self:
+        self._check_basis_or_shells()
+        return self
+
+    def _check_basis_or_shells(self) -> None:
+        if (self.basis is None) == (self.shells is None):
+            raise ValueError("Exactly one of `basis` and `shells` must be given")
+        if self.shells is not None and not self.shells:
+            raise ValueError("`shells` must not be empty")
 
     def __str__(self) -> str:
-        return f'{str(self.element)} "{self.basis.format_orca()}" end'
+        # > `shells` may have been changed in place, which `validate_assignment` does not see
+        self._check_basis_or_shells()
+        if self.basis is not None:
+            return f'{str(self.element)} "{self.basis.format_orca()}" end'
+        assert self.shells is not None
+        # > The first line follows the name of the option, all others are lines of their own
+        lines = [str(self.element)]
+        lines += [indent(str(shell), NESTED_INDENT) for shell in self.shells]
+        lines.append("end")
+        return "\n".join(lines)
 
 
 class FragBasis(BaseModel):
@@ -51,7 +151,7 @@ class FragBasis(BaseModel):
 
     Attributes
     ----------
-    frag : dict[int, SimpleKeyword]
+    frag : dict[int, ORCAKeyword]
         A dictionary mapping atomic indices to basis set keywords.
     name: str
         Used to identify the class for the ORCA input
@@ -59,16 +159,16 @@ class FragBasis(BaseModel):
     """
 
     model_config = ConfigDict(arbitrary_types_allowed=True)
-    frag: dict[int, SimpleKeyword]
+    frag: dict[int, ORCAKeyword]
     name: str = "fragbasis"
 
     @field_validator("frag")
     @classmethod
-    def check_fragments(cls, values: dict[int, SimpleKeyword]) -> dict[int, SimpleKeyword]:
+    def check_fragments(cls, values: dict[int, ORCAKeyword]) -> dict[int, ORCAKeyword]:
         """
         Parameters
         ----------
-        values : dict[int | SimpleKeyword]
+        values : dict[int | ORCAKeyword]
         """
         if any(k <= 0 for k in values.keys()):
             raise ValueError("All integers must be positive")
@@ -79,7 +179,7 @@ class FragBasis(BaseModel):
         s = ""
         s += f'{list(self.frag.keys())[0]} "{list(self.frag.values())[0]}" '
         for key, value in list(self.frag.items())[1:]:
-            s += f'\n    {self.name} {key} "{value}" '
+            s += f'\n{self.name} {key} "{value}" '
 
         return s
 
@@ -117,7 +217,7 @@ class FragBasis(BaseModel):
         # Build dict[int, str]
         frag_dict = {int(k): v.strip() for k, v in pairs}
         for v in frag_dict:
-            frag_dict[v] = SimpleKeyword(frag_dict[v])
+            frag_dict[v] = ORCAKeyword(frag_dict[v])
 
         return cls(frag=frag_dict)
 
@@ -171,99 +271,173 @@ class FragEcp(FragBasis):
 
 
 class BlockBasis(BlockABC):
-    """Class to model %basis block in ORCA"""
+    """
+    Class to model %basis block in ORCA.
+
+    Selects the orbital and auxiliary basis sets used in the calculation.
+    """
 
     model_config = ConfigDict(arbitrary_types_allowed=True)
     _name: str = "basis"
-    decontract: bool | None = None  # do decontract all basis sets
+    decontract: bool | None = None
+    """If ``true``, decontract all basis sets."""
     uncontract: bool | None = None  # do not decontract all basis sets
-    decontractbas: bool | None = None  # do decontract the orbital basis set
+    decontractbas: bool | None = None
+    """If ``true``, decontract the orbital basis set."""
     uncontractbas: bool | None = None  # do not decontract the orbital basis set
     decontractaux: bool | None = None  # do decontract the aux basis set
     uncontractaux: bool | None = None  # do not decontract the aux basis set
-    decontractauxj: bool | None = None  # do decontract the aux basis set
+    decontractauxj: bool | None = None
+    """If ``true``, decontract the AuxJ basis set."""
     uncontractauxj: bool | None = None  # do not decontract the aux basis set
-    decontractauxc: bool | None = None  # do decontract the aux basis set
+    decontractauxc: bool | None = None
+    """If ``true``, decontract the AuxC basis set."""
     uncontractauxc: bool | None = None  # do not decontract the aux basis set
     decontractauxx: bool | None = None  # do decontract the aux basis set
     uncontractauxx: bool | None = None  # do not decontract the aux basis set
-    decontractauxjk: bool | None = None  # do decontract the aux basis set
+    decontractauxjk: bool | None = None
+    """If ``true``, decontract the AuxJK basis set."""
     uncontractauxjk: bool | None = None  # do not decontract the aux basis set
-    decontractcabs: bool | None = None  # do decontract the aux basis set
+    decontractcabs: bool | None = None
+    """If ``false``, do not decontract the CABS."""
     uncontractcabs: bool | None = None  # do not decontract the aux basis set
     anobasis: bool | None = None  # Is an ano basis?
     prune: bool | None = None  # remove linear dependencies
     trimautoaux: bool | None = None  # trim auto aux
-    pcdtrimbas: int | None = (
-        None  # Trim thWe basis set with pivoted cholesky decomposition. Example: PCDTrimBas Overlap or  PCDTrimBas Coulomb
-    )
-    pcdtrimauxj: int | None = (
-        None  # Trim the basis set with pivoted cholesky decomposition. Example: PCDTrimBas Overlap or  PCDTrimBas Coulomb
-    )
-    pcdtrimauxjk: int | None = (
-        None  # Trim the basis set with pivoted cholesky decomposition. Example: PCDTrimBas Overlap or  PCDTrimBas Coulomb
-    )
-    pcdtrimauxc: int | None = (
-        None  # Trim the basis set with pivoted cholesky decomposition. Example: PCDTrimBas Overlap or  PCDTrimBas Coulomb
-    )
-    pcdtrimauxx: int | None = (
-        None  # Trim the basis set with pivoted cholesky decomposition. Example: PCDTrimBas Overlap or  PCDTrimBas Coulomb
-    )
-    pcdtrimcabs: int | None = (
-        None  # Trim the basis set with pivoted cholesky decomposition. Example: PCDTrimBas Overlap or  PCDTrimBas Coulomb
-    )
-    pcdthresh: float | None = None  # threshold for pcdtrim, chosen automatically if <0
+    pcdtrimbas: int | Literal["overlap", "coulomb"] | None = None
+    """Trim the orbital basis in the overlap metric."""
+    pcdtrimauxj: int | Literal["overlap", "coulomb"] | None = None
+    """Trim the AuxJ basis in the Coulomb metric."""
+    pcdtrimauxjk: int | Literal["overlap", "coulomb"] | None = None
+    """Trim the AuxJK basis in the Coulomb metric."""
+    pcdtrimauxc: int | Literal["overlap", "coulomb"] | None = None
+    """Trim the AuxC basis in the Coulomb metric."""
+    pcdtrimauxx: int | Literal["overlap", "coulomb"] | None = None
+    pcdtrimcabs: int | Literal["overlap", "coulomb"] | None = None
+    """Trim the CABS in the ``overlap`` or ``coulomb`` metric (pivoted Cholesky decomposition)."""
+    pcdthresh: float | None = None
+    """Threshold for the PCD (1e-16 to 1e-10 makes sense) – chosen automatically if ``<0``."""
     pcdtrimkeepunique: bool | None = (
         None  # whether to make sure basis sets stay the same over unique groups of atoms
     )
-    allowghostecp: bool | None = None  # allow ecps for for ghostatoms
-    basis: SimpleKeyword | None = None
-    auxj: SimpleKeyword | None = None
-    gtoaux: SimpleKeyword | None = None
-    auxbasis: SimpleKeyword | None = None
-    aux: SimpleKeyword | None = None
-    auxc: SimpleKeyword | None = None  # **
-    auxx: SimpleKeyword | None = None  # **
-    ecp: SimpleKeyword | None = None
-    auxjk: SimpleKeyword | None = None
-    cabs: SimpleKeyword | None = None
-    gtocabs: SimpleKeyword | None = None
-    cabsbasis: SimpleKeyword | None = None
+    ghostecp: bool | None = None
+    """Activate ECPs on ghost atoms (default ``false``)."""
+    allowghostecp: bool | None = None
+    """Equivalent to ``GhostECP``."""
+    # > AutoAux
+    autoauxsize: int | None = None
+    """
+    Size of the AutoAux fitting basis. Options are ``0`` – Use minimal effective rather than minimal
+    primitive exponent (suitable for ANO basis sets); ``1`` – (default) Increases the maximal
+    exponent for the shells with low angular momenta; ``2`` – Increases the maximal exponent for all
+    shells; ``3`` – Directly uses the primitives and produces the largest fitting basis.
+    """
+    autoauxlmax: bool | None = None
+    """
+    If ``true``, increase the maximal angular momentum of the fitting basis set to the highest value
+    permitted by ORCA and by the orbital basis set.
+    """
+    autoauxllimit: int | None = None
+    """If >0, do not exceed the given angular momentum (default ``-1``)."""
+    autoauxtightb: bool | None = None
+    """Only use ``AutoAuxB[l]`` for shells with high ``l`` and ``AutoAuxB[0]`` for the rest."""
+    basis: ORCAKeyword | None = None
+    """Define the orbital basis set."""
+    auxj: ORCAKeyword | None = None
+    """Define the J auxiliary basis set."""
+    gtoaux: ORCAKeyword | None = None
+    auxbasis: ORCAKeyword | None = None
+    aux: ORCAKeyword | None = None
+    auxc: ORCAKeyword | None = None
+    """Define the correlation auxiliary basis set."""
+    auxx: ORCAKeyword | None = None  # **
+    ecp: ORCAKeyword | None = None
+    """Assign the respective ECP to all elements for which it is available."""
+    auxjk: ORCAKeyword | None = None
+    """Define the JK auxiliary basis set."""
+    cabs: ORCAKeyword | None = None
+    """Define the complementary auxiliary basis set for F12 calculations."""
+    gtocabs: ORCAKeyword | None = None
+    cabsbasis: ORCAKeyword | None = None
     gtoname: InputFilePath | None = None
+    """Read orbital basis from file."""
     gtoauxname: InputFilePath | None = None
+    """Equivalent to ``GTOAuxJName``."""
     gtoauxjname: InputFilePath | None = None
+    """Read ``AuxJ`` from file."""
     gtoauxcname: InputFilePath | None = None
+    """Read ``AuxC`` from file."""
     gtoauxxname: InputFilePath | None = None
     gtoauxjkname: InputFilePath | None = None
+    """Read ``AuxJK`` from file."""
     gtocabsname: InputFilePath | None = None
+    """Read ``CABS`` from file."""
     newgto: NewBasis | None = None
+    """Define new ``Basis`` for element via built-in name and/or custom shells."""
     addgto: NewBasis | None = None
+    """Add GTO shells to basis for element."""
     newauxgto: NewBasis | None = None
     addauxgto: NewBasis | None = None
     newauxjgto: NewBasis | None = None
+    """Define new ``AuxJ`` set for element via built-in name and/or custom shells."""
     addauxjgto: NewBasis | None = None
+    """Add GTO shells to ``AuxJ`` for element."""
     newauxcgto: NewBasis | None = None
+    """Define new ``AuxC`` set for element via built-in name and/or custom shells."""
     addauxcgto: NewBasis | None = None
+    """Add GTO shells to ``AuxC`` for element."""
     newauxxgto: NewBasis | None = None
     addauxxgto: NewBasis | None = None
     newauxjkgto: NewBasis | None = None
+    """Define new ``AuxJK`` set for element via built-in name and/or custom shells."""
     addauxjkgto: NewBasis | None = None
+    """Add GTO shells to ``AuxJK`` for element."""
+    newcabsgto: NewBasis | None = None
+    """Define new ``CABS`` set for element via built-in name and/or custom shells."""
     fragbasis: FragBasis | None = None
+    """Define ``Basis`` for fragment."""
     fragaux: FragAux | None = None
     fragauxj: FragAuxJ | None = None
+    """Define ``AuxJ`` for fragment."""
     fragauxc: FragAuxC | None = None
+    """Define ``AuxC`` for fragment."""
     fragauxjk: FragAuxJK | None = None
+    """Define ``AuxJK`` for fragment."""
     fragcabs: FragCabs | None = None
+    """Define ``CABS`` for fragment."""
     fragecp: FragEcp | None = None
+    """Define ``ECP`` for fragment."""
     readfragbasis: InputFilePath | None = None
+    """Read ``Basis`` for fragment from file."""
     readfragaux: InputFilePath | None = None
     readfragauxj: InputFilePath | None = None
+    """Read ``AuxJ`` for fragment from file."""
     readfragauxc: InputFilePath | None = None
+    """Read ``AuxC`` for fragment from file."""
     readfragauxjk: InputFilePath | None = None
+    """Read ``AuxJK`` for fragment from file."""
     readfragcabs: InputFilePath | None = None
+    """Read ``CABS`` for fragment from file."""
     readfragecp: InputFilePath | None = None
+    """Read ``ECP`` for fragment from file."""
     newecp: NewBasis | None = None
+    """Define new built-in ECP for element (``NewECP <Element> "<ECPName>" end``)."""
     delecp: Element | None = None
+    """Remove the ECP for the element."""
+
+    @field_validator("newecp")
+    @classmethod
+    def check_newecp(cls, value: NewBasis | None) -> NewBasis | None:
+        """
+        Explicit shells use the syntax of basis sets, which is not valid for ECPs.
+
+        Parameters
+        ----------
+        value : NewBasis | None
+        """
+        if value is not None and value.shells is not None:
+            raise ValueError("`newecp` only supports an ECP keyword, not explicit shells")
+        return value
 
     @field_validator(
         "readfragbasis",

@@ -3,6 +3,7 @@ from pydantic import StrictInt, StrictStr
 from opi.output.models.base.get_item import GetItem
 from opi.output.models.base.strict_types import (
     StrictFiniteFloat,
+    StrictMultiplicity,
     StrictNonNegativeInt,
     StrictPositiveFloat,
     StrictPositiveInt,
@@ -19,8 +20,8 @@ class SpinSpinCoupling(GetItem):
         Used Method in this calculation
     level: StrictStr | None, default = None
         Type and relaxation of density
-    mult: StrictPositiveInt | None, default = None
-        Multiplicity
+    mult: StrictMultiplicity | None, default = None
+        Multiplicity of the density, -1 if ORCA did not assign one (e.g. state-averaged densities)
     irrep: StrictNonNegativeInt | None, default = None
         Irreducible representation
     state: StrictInt | None, default = None
@@ -35,17 +36,19 @@ class SpinSpinCoupling(GetItem):
         Number of nuclear pairs to calculate FC
     numofnucpairssd: StrictPositiveInt | None, default = None
         Number of nuclear pairs to calculate SD
-    pairsinfo: list[tuple[StrictPositiveInt, StrictPositiveInt, StrictPositiveInt, StrictPositiveInt]] | None, default = None
-        Index1, atom number 1, index 2 and atom number 2 of atoms that builds a pair
+    pairsinfo: list[tuple[StrictNonNegativeInt, StrictPositiveInt, StrictNonNegativeInt, StrictPositiveInt]] | None, default = None
+        Index 1 (0-based), atomic number 1, index 2 (0-based) and atomic number 2 of the atoms that build a pair
     pairsdistances: list[list[StrictPositiveFloat]] | None, default = None
         Distance of each pair
     pairstotalssciso: list[list[StrictPositiveFloat]] | None, default = None
         Spi-Spin coupling constant of each pair
+    numofnucpairssd_fc: StrictNonNegativeInt | None, default = None
+        Number of nuclear pairs for which the SD/FC cross term is calculated
     """
 
     method: StrictStr | None = None
     level: StrictStr | None = None
-    mult: StrictPositiveInt | None = None
+    mult: StrictMultiplicity | None = None
     irrep: StrictNonNegativeInt | None = None
     state: StrictInt | None = None
     numofnucpairs: StrictPositiveInt | None = None
@@ -53,12 +56,13 @@ class SpinSpinCoupling(GetItem):
     numofnucpairspso: StrictPositiveInt | None = None
     numofnucpairsfc: StrictPositiveInt | None = None
     numofnucpairssd: StrictPositiveInt | None = None
+    numofnucpairssd_fc: StrictNonNegativeInt | None = None
     pairsinfo: (
         list[
             tuple[
+                StrictNonNegativeInt,
                 StrictPositiveInt,
-                StrictPositiveInt,
-                StrictPositiveInt,
+                StrictNonNegativeInt,
                 StrictPositiveInt,
             ]
         ]

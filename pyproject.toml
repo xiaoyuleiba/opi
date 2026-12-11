@@ -9,7 +9,7 @@ dependencies = [
     "numpy>=2.2.6,<3",
     "platformdirs>=4.3.8,<5",
     "pydantic>=2.11.5,<3",
-    "rdkit>=2025.3.2,<2026",
+    "rdkit>=2025.3.2,<2027",
     "semantic-version>=2.10.0,<3",
 ]
 requires-python = ">=3.11"
@@ -42,7 +42,10 @@ ase = [
     "ase<4,>=3.23",
 ]
 molbar = [
-    "molbar~=1.1",
+    "molbar>=1.1,<1.2",
+]
+pyscf = [
+    "pyscf>=2.6,<3",
 ]
 
 [build-system]
@@ -56,6 +59,26 @@ source = "uv-dynamic-versioning"
 # > Wheel target
 [tool.hatch.build.targets.wheel]
 packages = ["src/opi"]
+
+# > Source distribution: the package, the unit tests and the project metadata files.
+# > The unit tests run without ORCA (`pytest -m unit`), so packagers can run them.
+# > Docs, examples and the tests that need ORCA stay in the repository.
+[tool.hatch.build.targets.sdist]
+only-include = [
+    "src",
+    "tests/__init__.py",
+    "tests/conftest.py",
+    "tests/helpers.py",
+    "tests/README.md",
+    "tests/fixtures",
+    "tests/json_files",
+    "tests/unit",
+    "CHANGELOG.md",
+    "CITATION.cff",
+    "LICENSE",
+    "README.md",
+    "pyproject.toml",
+]
 
 # > Fallback version
 [tool.uv-dynamic-versioning]
@@ -74,6 +97,8 @@ tests = [
     "ase<4,>=3.23",
     "hypothesis>=6.133.0,<7",
     "jsonschema>=4.24.0,<5",
+    "molbar>=1.1,<1.2",
+    "pyscf>=2.6,<3",
     "pytest>=9,<10",
     "pytest-randomly>=4,<5",
 ]
@@ -113,6 +138,23 @@ docs = [
     "nbformat>=5.10.4,<6",
     "sphinx-autoapi>=3.6.0,<4",
 ]
+notebooks = [
+    "ipykernel>=6.29,<8",
+    "nbclient>=0.10,<1",
+    "nbconvert>=7.16.6,<8",
+    "nbformat>=5.10.4,<6",
+    # > The notebooks themselves run `!{sys.executable} -m pip install ...`.
+    # > uv-created environments have no pip, so it has to be an explicit dependency.
+    "pip>=25",
+    # > What the whitelisted notebooks' cells install, listed here so that they find it all
+    # > installed already: `run_notebook.py` sets PIP_NO_INDEX, so a run never goes past
+    # > what uv.lock holds. A notebook that installs something new must add it here.
+    "matplotlib>=3.10,<4",
+    "numpy>=2.4,<3",
+    "pandas>=3.0,<4",
+    "py3dmol>=2.5,<3",
+    "seaborn>=0.13,<1",
+]
 
 
 # $$$$$$$$$$$$$$$$$$$$$$$$$$$$
@@ -130,6 +172,8 @@ addopts = [
 ]
 markers = [
     "ase: tests that require ASE",
+    "molbar: tests that require MolBar",
+    "pyscf: tests that require PySCF",
     "examples: tests that run an example",
     "orca: tests that require ORCA",
     "slow: tests that take longer",
@@ -138,6 +182,7 @@ markers = [
     "unit: unit tests",
     "json_files: Export JSON files with --update-json-files",
     "out_files: Export .out fixture files with --update-out-files",
+    "simpletasks: simpletasks unit tests",
 ]
 
 
@@ -152,6 +197,10 @@ plugins = ['pydantic.mypy']
 module = ["semantic_versioning.*"]
 follow_untyped_imports = true
 
+[[tool.mypy.overrides]]
+module = ["pyscf.*"]
+ignore_missing_imports = true
+
 
 # ////  RUFF  ////
 [tool.ruff]
@@ -159,7 +208,8 @@ include = [
     "pyproject.toml",
     "src/**/*.py",
     "tests/**/*.py",
-    "examples/**/*.py"
+    "examples/**/*.py",
+    "scripts/**/*.py",
 ]
 # > Default max line-length: 100 chars
 line-length = 100

@@ -1,5 +1,5 @@
 from opi.input.simple_keywords.base import (
-    SimpleKeyword,
+    ORCAKeyword,
     SimpleKeywordBox,
 )
 
@@ -9,23 +9,27 @@ __all__ = ("DispersionCorrection",)
 class DispersionCorrection(SimpleKeywordBox):
     """Enum to store all simple keywords of type DispersionCorrection."""
 
-    ABC = SimpleKeyword("abc")
-    """SimpleKeyword: Use three body term, applicable together with D3BJ.."""
-    D2 = SimpleKeyword("d2")
-    """SimpleKeyword: D2 - Dispersion correction.."""
-    D3 = SimpleKeyword("d3")
-    """SimpleKeyword: D3 - Dispersion correction.."""
-    D3ZERO = SimpleKeyword("d3zero")
-    """SimpleKeyword: D3 - Dispersion correction with zero damping.."""
-    D3BJ = SimpleKeyword("d3bj")
-    """SimpleKeyword: D3 - Dispersion correction with Becke-Johnson damping."""
-    D3TZ = SimpleKeyword("d3tz")
-    """SimpleKeyword: Use TZ optimized damping parameters if available."""
-    D4 = SimpleKeyword("d4")
-    """SimpleKeyword: D4 - Dispersion correction with three body term and Becke-Johnson damping."""
-    NL = SimpleKeyword("nl")
-    """SimpleKeyword: Use -NL / -VV10 / -V dispersion correction."""
-    POPDISP = SimpleKeyword("popdisp")
-    """SimpleKeyword: Pairwise dispersion correction analysis."""
-    SCNL = SimpleKeyword("scnl")
-    """SimpleKeyword: Use self-consistent NL."""
+    ABC = ORCAKeyword("abc")
+    """ORCAKeyword: Activates three-body term."""
+    D2 = ORCAKeyword("d2")
+    """ORCAKeyword: Activates D2 correction."""
+    D3 = ORCAKeyword("d3")
+    """ORCAKeyword: Activates D3 correction with BJ damping (D3(BJ))."""
+    D3ZERO = ORCAKeyword("d3zero")
+    """ORCAKeyword: Activates D3 correction with zero damping (D3(0))."""
+    D3BJ = ORCAKeyword("d3bj")
+    """ORCAKeyword: Activates D3 correction with BJ damping (D3(BJ))."""
+    D3TZ = ORCAKeyword("d3tz")
+    """ORCAKeyword: Activates special triple-ζ D3 parameterization (only with ``D3ZERO``)."""
+    D4 = ORCAKeyword("d4")
+    """ORCAKeyword: Activates D4 correction (BJ and ATM included)."""
+    NL = ORCAKeyword("nl")
+    """ORCAKeyword: Activates non-self-consistent NL correction."""
+    SCNL = ORCAKeyword("scnl")
+    """ORCAKeyword: Activates self-consistent NL correction."""
+    ATM = ORCAKeyword("atm")
+    """ORCAKeyword: Activates three-body term, equivalent to ``ABC``."""
+    D30 = ORCAKeyword("d30")
+    """ORCAKeyword: Activates D3 correction with zero damping (D3(0)), equivalent to ``D3ZERO``."""
+    NOVDW = ORCAKeyword("novdw")
+    """ORCAKeyword: Deactivates DFT-D dispersion corrections."""

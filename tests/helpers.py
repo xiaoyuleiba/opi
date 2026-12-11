@@ -2,6 +2,27 @@ import shutil
 from dataclasses import dataclass
 from pathlib import Path
 
+from opi.output.grepper.patterns import (
+    THERMO_EL_ENERGY,
+    THERMO_ENTHALPY,
+    THERMO_ENTROPY,
+    THERMO_FREE_ENERGY,
+    THERMO_INNER_ENERGY,
+    THERMO_ZPE,
+)
+
+_THERMO_LABELS = tuple(
+    label.removesuffix("...").strip()
+    for label in (
+        THERMO_EL_ENERGY,
+        THERMO_ZPE,
+        THERMO_INNER_ENERGY,
+        THERMO_ENTHALPY,
+        THERMO_ENTROPY,
+        THERMO_FREE_ENERGY,
+    )
+)
+
 
 def _is_separator(line: str) -> bool:
     """Return True if the line contains only dashes, equals signs, and spaces (ORCA separator line)."""
@@ -23,40 +44,38 @@ class JsonFilesExporter:
         overwrite: bool = True,
         gbw_subdir: str = "gbw",
         property_subdir: str = "property",
-    ) -> tuple[list[Path], list[Path]]:
+        other_subdir: str = "other",
+    ) -> tuple[list[Path], list[Path], list[Path]]:
         """
-        Copy JSON files from src_dir into tests/json_files/<plain_subdir|property_subdir>.
+        Copy JSON files from src_dir into tests/json_files/<gbw_subdir|property_subdir|other_subdir>.
 
-        - plain:     *.json excluding *.property.json
+        - gbw:       *.json next to a .gbw file of the same name
         - property:  *.property.json
+        - other:     all other *.json files (e.g. the openCOSMO-RS output)
 
         Destination filenames are prefixed:
             <prefix>__<original_filename>
 
-        Returns: (plain_dests, property_dests)
+        Returns: (gbw_dests, property_dests, other_dests)
         """
         pattern = "**/*.json" if recursive else "*.json"
         sources = sorted(p for p in src_dir.glob(pattern) if p.is_file())
 
-        plain_out = self.json_files_dir / gbw_subdir
-        prop_out = self.json_files_dir / property_subdir
-        plain_out.mkdir(parents=True, exist_ok=True)
-        prop_out.mkdir(parents=True, exist_ok=True)
-
-        plain_dests: list[Path] = []
+        gbw_dests: list[Path] = []
         prop_dests: list[Path] = []
+        other_dests: list[Path] = []
 
         for src in sources:
             name = src.name
 
-            is_property = name.endswith(".property.json")
-            if is_property:
-                dst = prop_out / f"{self.prefix}_{name}"
-                prop_dests.append(dst)
+            if name.endswith(".property.json"):
+                subdir, dests = property_subdir, prop_dests
+            elif src.with_suffix(".gbw").is_file():
+                subdir, dests = gbw_subdir, gbw_dests
             else:
-                # it's a .json from the glob, but not a .property.json
-                dst = plain_out / f"{self.prefix}_{name}"
-                plain_dests.append(dst)
+                subdir, dests = other_subdir, other_dests
+            dst = self.json_files_dir / subdir / f"{self.prefix}_{name}"
+            dests.append(dst)
 
             if not self.enabled:
                 continue
@@ -64,12 +83,13 @@ class JsonFilesExporter:
             if dst.exists() and not overwrite:
                 raise FileExistsError(f"JSON file exists (overwrite disabled): {dst}")
 
+            dst.parent.mkdir(parents=True, exist_ok=True)
             shutil.copy2(src, dst)
 
-        if self.enabled and not (plain_dests or prop_dests):
+        if self.enabled and not (gbw_dests or prop_dests or other_dests):
             raise FileNotFoundError(f"No JSON files found in {src_dir} (pattern={pattern!r})")
 
-        return plain_dests, prop_dests
+        return gbw_dests, prop_dests, other_dests
 
 
 @dataclass(frozen=True)
@@ -87,6 +107,7 @@ class OutFileExporter:
           - Each CARTESIAN COORDINATES (ANGSTROEM) block
           - Each FINAL SINGLE POINT ENERGY line (with surrounding separator lines)
           - Each CARTESIAN GRADIENT block
+          - The thermochemistry summary lines (electronic energy, ZPE, U, H, T*S, G)
         """
         result: list[str] = []
         charge_done = False
@@ -151,6 +172,12 @@ class OutFileExporter:
                     result.append("")
                     continue
 
+                # Thermochemistry summary lines
+                if line.strip().startswith(_THERMO_LABELS):
+                    result.append(line)
+                    prev_line = line
+                    continue
+
                 # CARTESIAN GRADIENT block (match exact header, not "CARTESIAN GRADIENT NORMS")
                 if line.strip() == "CARTESIAN GRADIENT":
                     result.append("")
@@ -185,9 +212,13 @@ class OutFileExporter:
 
         return "\n".join(cleaned).rstrip() + "\n"
 
-    def export_from(self, src: Path) -> None:
-        """Extract grepper-relevant blocks from src and write to self.out_file."""
+    def export_from(self, src: Path, name: str | None = None) -> None:
+        """
+        Extract grepper-relevant blocks from src and write to self.out_file, or to the file `name`
+        next to it.
+        """
         if not self.enabled:
             return
         content = self._extract_orca_blocks(src)
-        self.out_file.write_text(content)
+        out_file = self.out_file if name is None else self.out_file.with_name(name)
+        out_file.write_text(content)

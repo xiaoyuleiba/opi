@@ -22,6 +22,13 @@ OPI distinguishes between two main kinds of tests:
 Example code lives in the top-level `examples/` directory while
 the corresponding tests are defined in `tests/examples`.
 
+Besides these, two folders hold tests that run ORCA directly, without an example
+(local-only, marker `orca`):
+
+-   `tests/failure_examples`: error handling for failed ORCA runs
+-   `tests/pyscf_conversion`: conversion of molecular orbitals between ORCA and PySCF
+    (requires PySCF), e.g., reading PySCF's orbitals in ORCA
+
 ------------------------------------------------------------------------
 
 ## Running tests
@@ -53,7 +60,16 @@ and
 
     tests/json_files/gbw
 
-To update these JSON fixtures, run:
+Other JSON files written by ORCA (e.g. the openCOSMO-RS output) are stored under:
+
+    tests/json_files/other
+
+The files `tests/json_files/property/probe_*.property.json` do not come from
+examples but from small standalone ORCA runs that cover properties no example
+writes. Their inputs are listed in `tests/unit/test_output_probe_fixtures.py`;
+`json_gen` does not update them.
+
+To update the example JSON fixtures, run:
 
     uv run nox -s json_gen
 
@@ -103,6 +119,20 @@ Given JSON files from real ORCA runs, they check that:
 
 Because these tests rely only on committed JSON fixtures, they are
 CI-safe.
+
+------------------------------------------------------------------------
+
+## The documentation notebooks
+
+The notebooks in `docs/contents/notebooks/` are **not** pytest tests:
+they require ORCA and network access (for `uv sync`), and take hours. They have their own nox sessions:
+
+    uv run nox -s notebooks -- --list       # what a sweep would run
+    uv run nox -s notebooks -- how_to_opi   # one notebook, by name or glob
+    uv run nox -s all_notebooks             # the whole whitelist
+
+See `scripts/README.md` for the whitelist, the timeouts and the summary
+format.
 
 ------------------------------------------------------------------------
 

@@ -1,5 +1,6 @@
 import pytest
 
+from opi.exceptions import OpiOutputNotParsedError
 from opi.output.mo_data import MOData
 from opi.output.models.json.gbw.properties.mo import MO
 
@@ -35,8 +36,9 @@ def test_get_mos_returns_mo(output_object_factory, task: str):
 @pytest.mark.unit
 @pytest.mark.output
 def test_get_mos_returns_none(empty_output_object):
-    """Test if `Output.get_mos()` returns `None` when expected."""
-    assert not empty_output_object.get_mos()
+    """Test if `Output.get_mos()` raises `OpiOutputNotParsedError` without parsed output."""
+    with pytest.raises(OpiOutputNotParsedError):
+        empty_output_object.get_mos()
 
 
 @pytest.mark.unit
@@ -51,8 +53,9 @@ def test_get_homo(output_object_factory, task: str):
 @pytest.mark.unit
 @pytest.mark.output
 def test_get_homo_returns_none(empty_output_object):
-    """Test if `Output.get_homo()` returns `None` when expected."""
-    assert not empty_output_object.get_homo()
+    """Test if `Output.get_homo()` raises `OpiOutputNotParsedError` without parsed output."""
+    with pytest.raises(OpiOutputNotParsedError):
+        empty_output_object.get_homo()
 
 
 @pytest.mark.unit
@@ -67,5 +70,31 @@ def test_get_lumo(output_object_factory, task: str):
 @pytest.mark.unit
 @pytest.mark.output
 def test_get_lumo_returns_none(empty_output_object):
-    """Test if `Output.get_lumo()` returns `None` when expected."""
-    assert not empty_output_object.get_lumo()
+    """Test if `Output.get_lumo()` raises `OpiOutputNotParsedError` without parsed output."""
+    with pytest.raises(OpiOutputNotParsedError):
+        empty_output_object.get_lumo()
+
+
+@pytest.mark.unit
+@pytest.mark.output
+def test_get_hl_gap_restricted(output_object_factory):
+    """A restricted calculation has one gap and None for the beta orbitals."""
+    gap, gap_beta = output_object_factory("led").get_hl_gap()
+    assert isinstance(gap, float) and gap > 0
+    assert gap_beta is None
+
+
+@pytest.mark.unit
+@pytest.mark.output
+def test_get_hl_gap_unrestricted(output_object_factory):
+    """The open-shell UHF radical of the EPR example has separate alpha and beta gaps."""
+    gaps = output_object_factory("test_exmp011_epr").get_hl_gap()
+    assert all(isinstance(gap, float) and gap > 0 for gap in gaps)
+
+
+@pytest.mark.unit
+@pytest.mark.output
+def test_get_hl_gap_not_parsed(empty_output_object):
+    """Test if `Output.get_hl_gap()` raises `OpiOutputNotParsedError` without parsed output."""
+    with pytest.raises(OpiOutputNotParsedError):
+        empty_output_object.get_hl_gap()

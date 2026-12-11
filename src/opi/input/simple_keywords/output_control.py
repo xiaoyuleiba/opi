@@ -1,5 +1,5 @@
 from opi.input.simple_keywords.base import (
-    SimpleKeyword,
+    ORCAKeyword,
     SimpleKeywordBox,
 )
 
@@ -9,29 +9,35 @@ __all__ = ("OutputControl",)
 class OutputControl(SimpleKeywordBox):
     """Enum to store all simple keywords of type OutputControl."""
 
-    MINIPRINT = SimpleKeyword("miniprint")
-    """SimpleKeyword: OutputControl."""
-    SMALLPRINT = SimpleKeyword("smallprint")
-    """SimpleKeyword: OutputControl."""
-    NORMALPRINT = SimpleKeyword("normalprint")
-    """SimpleKeyword: OutputControl."""
-    LARGEPRINT = SimpleKeyword("largeprint")
-    """SimpleKeyword: OutputControl."""
-    SCFSOLVERTIME = SimpleKeyword("scfsolvertime")
-    """SimpleKeyword: OutputControl."""
-    PRINTGAP = SimpleKeyword("printgap")
-    """SimpleKeyword: OutputControl."""
-    PRINTMOS = SimpleKeyword("printmos")
-    """SimpleKeyword: OutputControl."""
-    PRINTBASIS = SimpleKeyword("printbasis")
-    """SimpleKeyword: printbas."""
-    GRIDPRINT = SimpleKeyword("gridprint")
-    """SimpleKeyword: Print grid information."""
-    WRITEONLYINITIALPROPFILE = SimpleKeyword("writeonlyinitialpropfile")
-    """SimpleKeyword: Only write property file for first geometry."""
-    NOMOPRINT = SimpleKeyword("nomoprint")
-    """SimpleKeyword: OutputControl."""
-    NOPROPFILE = SimpleKeyword("nopropfile")
-    """SimpleKeyword: Write no property file."""
-    NOPRINTMOS = SimpleKeyword("noprintmos")
-    """SimpleKeyword: OutputControl."""
+    MINIPRINT = ORCAKeyword("miniprint")
+    """ORCAKeyword: Activates print level mini."""
+    SMALLPRINT = ORCAKeyword("smallprint")
+    """ORCAKeyword: Activates print level small (default)."""
+    NORMALPRINT = ORCAKeyword("normalprint")
+    """ORCAKeyword: Activates print level normal."""
+    LARGEPRINT = ORCAKeyword("largeprint")
+    """ORCAKeyword: Activates print level large."""
+    SCFSOLVERTIME = ORCAKeyword("scfsolvertime")
+    """ORCAKeyword: OutputControl."""
+    PRINTGAP = ORCAKeyword("printgap")
+    """ORCAKeyword: Print the HOMO/LUMO gap in each SCF iteration."""
+    PRINTMOS = ORCAKeyword("printmos")
+    """ORCAKeyword: Print MO coefficients."""
+    PRINTBASIS = ORCAKeyword("printbasis")
+    """ORCAKeyword: Print the basis set in input format."""
+    GRIDPRINT = ORCAKeyword("gridprint")
+    """ORCAKeyword: Print grid information."""
+    WRITEONLYINITIALPROPFILE = ORCAKeyword("writeonlyinitialpropfile")
+    """ORCAKeyword: Only write property file for first geometry."""
+    NOMOPRINT = ORCAKeyword("nomoprint")
+    """ORCAKeyword: Suppress printing of the molecular orbitals."""
+    NOPROPFILE = ORCAKeyword("nopropfile")
+    """ORCAKeyword: Do not write to the property file."""
+    NOPRINTMOS = ORCAKeyword("noprintmos")
+    """ORCAKeyword: Suppress printing of MO coefficients."""
+    POPDISP = ORCAKeyword("popdisp")
+    """ORCAKeyword: Pairwise dispersion correction analysis."""
+    PDBFILE = ORCAKeyword("pdbfile")
+    """ORCAKeyword: Produce a PDB file."""
+    XYZFILE = ORCAKeyword("xyzfile")
+    """ORCAKeyword: Produce an XYZ coordinate file."""

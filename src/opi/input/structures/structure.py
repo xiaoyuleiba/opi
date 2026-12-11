@@ -10,7 +10,7 @@ import numpy as np
 import numpy.typing as npt
 
 # > RDKIT
-from rdkit.Chem import AddHs, MolFromSmiles, MolFromXYZBlock
+from rdkit.Chem import AddHs, MolFromMolBlock, MolFromSmiles, MolFromXYZBlock
 from rdkit.Chem.rdDistGeom import EmbedMolecule
 
 from opi.input.structures.atom import (
@@ -19,7 +19,9 @@ from opi.input.structures.atom import (
     GhostAtom,
     PointCharge,
 )
+from opi.input.structures.bond import Bond
 from opi.input.structures.coordinates import Coordinates
+from opi.input.structures.structure_file import MolFile
 from opi.utils.ase import requires_ase
 from opi.utils.element import ATOMIC_MASSES_FROM_ELEMENT, Element
 from opi.utils.molbar import MolBarMode, call_molbar, requires_molbar
@@ -50,10 +52,10 @@ class Structure:
     ----------
     atoms: list[Atom | EmbeddingPotential | GhostAtom | PointCharge]
         Atoms in the molecule
-    charge: int
-        Charge of structure
-    multiplicity: int
-        Multiplicity of structure
+    charge: int | None
+        Charge of structure. None if unknown (e.g., it could not be read from an ORCA output).
+    multiplicity: int | None
+        Multiplicity of structure. None if unknown (e.g., it could not be read from an ORCA output).
     origin: Path | str
         Origin of the molecule, usually path to a file or some identifier
 
@@ -67,18 +69,18 @@ class Structure:
         | PointCharge
         | Sequence[Atom | EmbeddingPotential | GhostAtom | PointCharge]
         | Iterable[Atom | EmbeddingPotential | GhostAtom | PointCharge],
-        charge: int = 0,
-        multiplicity: int = 1,
+        charge: int | None = 0,
+        multiplicity: int | None = 1,
         origin: Path | str | None = None,
     ) -> None:
         # // Atoms
         self._atoms: list[Atom | EmbeddingPotential | GhostAtom | PointCharge] = []
         self.atoms = cast(list[Atom | EmbeddingPotential | GhostAtom | PointCharge], atoms)
         # // Charge
-        self._charge: int
+        self._charge: int | None
         self.charge = charge
         # // Multiplicity
-        self._multiplicity: int
+        self._multiplicity: int | None
         self.multiplicity = multiplicity
 
         # > Origin of the molecule. Typically, the path to the file or some identifier
@@ -125,36 +127,57 @@ class Structure:
         return [i for i, a in enumerate(self.atoms) if type(a) is Atom]
 
     @property
-    def charge(self) -> int:
+    def charge(self) -> int | None:
         return self._charge
 
     @charge.setter
-    def charge(self, value: int) -> None:
+    def charge(self, value: int | None) -> None:
         """
         Parameters
         ----------
-        value : int
+        value : int | None
+            Molecular charge, or None if unknown.
         """
-        if not isinstance(value, int):
+        if value is not None and not isinstance(value, int):
             raise TypeError(f"{self.__class__.__name__}.charge: must be an integer")
         self._charge = value
 
     @property
-    def multiplicity(self) -> int:
+    def multiplicity(self) -> int | None:
         return self._multiplicity
 
     @multiplicity.setter
-    def multiplicity(self, value: int) -> None:
+    def multiplicity(self, value: int | None) -> None:
         """
         Parameters
         ----------
-        value : int
+        value : int | None
+            Electron spin multiplicity, or None if unknown.
         """
-        if not isinstance(value, int):
+        if value is None:
+            pass
+        elif not isinstance(value, int):
             raise TypeError(f"{self.__class__.__name__}.multiplicity: must be an integer")
         elif value < 1:
             raise ValueError(f"{self.__class__.__name__}.multiplicity: must be positive")
         self._multiplicity = value
+
+    def _require_charge(self) -> int:
+        """Return the charge, raising a `ValueError` if it is unknown (None)."""
+        if self.charge is None:
+            raise ValueError(
+                f"{self.__class__.__name__}.charge: charge is unknown (None), please set it explicitly"
+            )
+        return self.charge
+
+    def _require_multiplicity(self) -> int:
+        """Return the multiplicity, raising a `ValueError` if it is unknown (None)."""
+        if self.multiplicity is None:
+            raise ValueError(
+                f"{self.__class__.__name__}.multiplicity: multiplicity is unknown (None), "
+                "please set it explicitly"
+            )
+        return self.multiplicity
 
     @property
     def nelectrons(self) -> int:
@@ -167,11 +190,16 @@ class Structure:
         ----------
         nelectrons : int
             Returns the number of electrons for the structure. Can be negative!
+
+        Raises
+        ------
+        ValueError
+            If the charge is unknown (None).
         """
         nelectrons = 0
         for atom in self.real_atoms:
             nelectrons += atom.element.atomic_number
-        nelectrons -= self.charge
+        nelectrons -= self._require_charge()
         return nelectrons
 
     @property
@@ -187,12 +215,12 @@ class Structure:
     @property
     def multiplicity_is_odd(self) -> bool:
         """Returns a boolean indicating if the multiplicity is odd."""
-        return self.multiplicity % 2 == 1
+        return self._require_multiplicity() % 2 == 1
 
     @property
     def multiplicity_is_even(self) -> bool:
         """Returns a boolean indicating if the multiplicity is even."""
-        return self.multiplicity % 2 == 0
+        return self._require_multiplicity() % 2 == 0
 
     @property
     def nelec_and_multiplicity_even(self) -> bool:
@@ -264,7 +292,15 @@ class Structure:
         -------
             str:
                 String representation of Molecule
+
+        Raises
+        ------
+        ValueError
+            If the charge or multiplicity is unknown (None).
         """
+        charge = self._require_charge()
+        multiplicity = self._require_multiplicity()
+
         # > First we check whether the multiplicity is possible with the numbers of electrons and warn if not
         if self.nelec_and_multiplicity_even:
             warn(
@@ -279,7 +315,7 @@ class Structure:
             )
 
         # String representation of Molecule class , mostly used for .xyz file
-        text = f"* xyz {self.charge} {self.multiplicity}\n"
+        text = f"* xyz {charge} {multiplicity}\n"
         for atom in self.atoms:
             text += f"{atom.format_orca()}\n"
         text += "*"
@@ -476,6 +512,104 @@ class Structure:
         for atom in self.atoms:
             xyz_block += atom.format_xyz_line() + "\n"
         return xyz_block + "\n"
+
+    def to_mol_block(self, bonds: Sequence[Bond], /) -> str:
+        """
+        Generate a V3000 mol block with the atoms of the structure and the bonds between them.
+
+        Parameters
+        ----------
+        bonds : Sequence[Bond]
+            Bonds between the atoms of the structure.
+
+        Returns
+        -------
+        str
+            The mol block.
+
+        Raises
+        ------
+        ValueError
+            If the structure contains other entries than atoms (e.g. point charges or ghost
+            atoms), if a bond refers to an atom that is not in the structure, or if two atoms are
+            bonded more than once.
+        """
+        # > Only plain atoms, ghost atoms are a subclass of `Atom` and cannot be written either
+        if any(type(atom) is not Atom for atom in self.atoms):
+            raise ValueError("Only structures that contain nothing but atoms can be written.")
+        atoms = cast(list[Atom], self.atoms)
+
+        bonded_pairs: set[frozenset[int]] = set()
+        for bond in bonds:
+            if not (0 <= bond.atom1 < len(atoms) and 0 <= bond.atom2 < len(atoms)):
+                raise ValueError(f"{bond} refers to an atom that is not in the structure.")
+            pair = frozenset((bond.atom1, bond.atom2))
+            if pair in bonded_pairs:
+                raise ValueError(f"Atoms {bond.atom1} and {bond.atom2} are bonded more than once.")
+            bonded_pairs.add(pair)
+
+        lines = [
+            "",
+            # > Program name and, in columns 21-22, the flag for 3D coordinates
+            "  OPI               3D",
+            "",
+            "  0  0  0     0  0            999 V3000",
+            "M  V30 BEGIN CTAB",
+            f"M  V30 COUNTS {len(atoms)} {len(bonds)} 0 0 0",
+            "M  V30 BEGIN ATOM",
+        ]
+        for i, atom in enumerate(atoms, start=1):
+            x, y, z = atom.coordinates.coordinates
+            lines.append(f"M  V30 {i} {atom.element.value} {x:.6f} {y:.6f} {z:.6f} 0")
+        lines.append("M  V30 END ATOM")
+        # > The bond block is left out for structures without bonds
+        if bonds:
+            lines.append("M  V30 BEGIN BOND")
+            lines += [bond.to_mol_line(i) for i, bond in enumerate(bonds, start=1)]
+            lines.append("M  V30 END BOND")
+        lines += ["M  V30 END CTAB", "M  END", ""]
+        return "\n".join(lines)
+
+    def to_mol_file(
+        self,
+        file: Path | str | PathLike[str],
+        bonds: Sequence[Bond],
+        /,
+        *,
+        copy_to_working_dir: bool = True,
+    ) -> MolFile:
+        """
+        Write the structure and the bonds between its atoms to a V3000 mol file (see
+        `to_mol_block()`). An existing file is overwritten. Charge and multiplicity are taken from
+        the structure; if they are unknown (None), 0 and 1 are used.
+
+        Parameters
+        ----------
+        file : Path | str | PathLike[str]
+            Path of the mol file to write.
+        bonds : Sequence[Bond]
+            Bonds between the atoms of the structure.
+        copy_to_working_dir : bool, default True
+            Whether the file is copied into the working directory of a calculation if it is not
+            already there.
+
+        Returns
+        -------
+        MolFile
+            The written mol file, which can be used as structure or e.g. as SURFF topology.
+
+        Raises
+        ------
+        ValueError
+            If the structure cannot be written as mol block (see `to_mol_block()`).
+        """
+        Path(file).write_text(self.to_mol_block(bonds))
+        return MolFile(
+            file,
+            charge=self.charge if self.charge is not None else 0,
+            multiplicity=self.multiplicity if self.multiplicity is not None else 1,
+            copy_to_working_dir=copy_to_working_dir,
+        )
 
     @classmethod
     def from_xyz(
@@ -900,6 +1034,8 @@ class Structure:
     ) -> "Structure":
         """
         Function to convert a RDKit Mol object to Structure object
+        The bonds are not part of the Structure, they can be converted with
+        `[Bond.from_rdkit(bond) for bond in mol.GetBonds()]`.
 
         Parameters
         ----------
@@ -929,7 +1065,7 @@ class Structure:
         # so to obtain the molecular charge and multiplicity we have to sum them
         rd_charge: int = 0
         rd_radical_electrons: int = 0
-        for atom in mol.GetAtoms():  # type: ignore
+        for atom in mol.GetAtoms():
             idx = atom.GetIdx()
             element = atom.GetSymbol()
             rd_charge += atom.GetFormalCharge()
@@ -950,23 +1086,42 @@ class Structure:
 
         return Structure(atoms=atoms, charge=charge, multiplicity=multiplicity)
 
-    def to_rdkitmol(self, structure: "Structure", /) -> "RdkitMol":
+    def to_rdkitmol(
+        self, structure: "Structure", /, *, bonds: Sequence[Bond] | None = None
+    ) -> "RdkitMol":
         """
         Function to convert Molecule object to RDKit Mol object
-        The Structure is converted into XYZ file format, which is then read by RDKit.
+        Without bonds, the Structure is converted into XYZ file format, which is then read by
+        RDKit, so the molecule contains no bonds. With bonds, the Structure is converted into a
+        mol block (see `to_mol_block()`) and the molecule contains exactly these bonds. It is not
+        sanitized by RDKit and contains no formal charges.
 
         Parameters
         ----------
         structure : `Structure`
             Molecule object to be converted
+        bonds : Sequence[Bond] | None, default: None
+            Bonds between the atoms of the structure, e.g. from `Output.get_surff_bonds()`.
 
         Returns
         -------
         RdkitMol : RDKit Mol object generated from `Structure` object
+
+        Raises
+        ------
+        ValueError
+            If the structure cannot be written as mol block (see `to_mol_block()`) or RDKit
+            cannot read it.
         """
 
-        xyz_block = structure.to_xyz_block()
-        return MolFromXYZBlock(xyz_block)
+        if bonds is None:
+            xyz_block = structure.to_xyz_block()
+            return MolFromXYZBlock(xyz_block)
+
+        mol = MolFromMolBlock(structure.to_mol_block(bonds), removeHs=False, sanitize=False)
+        if mol is None:
+            raise ValueError("RDKit could not read the mol block of the structure.")
+        return mol
 
     def __len__(self) -> int:
         return len(self.atoms)
@@ -1678,7 +1833,7 @@ class Structure:
         return call_molbar(
             elements=[atom.element for atom in self.real_atoms],
             coordinates=self.get_coordinates(only_atoms=self.real_atom_indices),
-            total_charge=self.charge,
+            total_charge=self._require_charge(),
             mode=mode,
             return_data=return_data,
         )

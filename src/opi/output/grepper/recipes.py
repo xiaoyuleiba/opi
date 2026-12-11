@@ -1,7 +1,9 @@
+import re
 from pathlib import Path
 
 from opi.output.grepper.core import Grepper
 from opi.output.grepper.patterns import (
+    AUTOCI_CONVERGED,
     CASSCF_CONVERGED,
     CC_CONVERGED,
     ERROR_PATTERNS,
@@ -12,26 +14,60 @@ from opi.output.grepper.patterns import (
     HAS_SCF,
     NEB_CONVERGED,
     SCF_CONVERGED,
+    SURFF_ATOM_TABLE,
     TERMINATED_NORMALLY,
+    XTB_SCF_CONVERGED,
+)
+
+# > Coordinate line of the input file as echoed in the output, e.g. "| 10> * xyz 0 1"
+# > Group 1 is the charge, group 2 the multiplicity
+_INPUT_COORDS_CHARGE_MULT = re.compile(
+    r"^\|\s*\d+>\s*\*\s*(?:xyz|int|internal|gzmt|xyzfile|gzmtfile|pdbfile)\s+([+-]?\d+)\s+(\d+)",
+    re.IGNORECASE,
 )
 
 
-def get_error_messages(file_name: Path) -> list[str]:
-    """Return all errors from the output files until a critical error is found."""
+def get_error_messages(file_name: Path, err_file_name: Path | None = None) -> list[str]:
+    """
+    Return all errors from the output files until a critical error is found.
+
+    Parameters
+    ----------
+    file_name : Path
+        Path to the ORCA ".out" file.
+    err_file_name : Path | None, default: None
+        Path to the ORCA ".err" file. Patterns of messages that ORCA and its helper programs
+        write to stderr are looked up in this file, if it exists, and then in the ".out" file,
+        which also holds them when stderr was redirected into it (e.g. `orca job.inp > job.out 2>&1`).
+    """
+    err_file = err_file_name if err_file_name is not None and err_file_name.is_file() else None
     hits: list[str] = []
     for pattern in ERROR_PATTERNS:
-        msg = pattern.extract(file_name)
+        msg = ""
+        if pattern.stderr and err_file is not None:
+            msg = pattern.extract(err_file)
+        if not msg:
+            msg = pattern.extract(file_name)
         if msg:
             hits.append(msg)
             if pattern.critical:
                 break
-    return hits if hits else []
+    return hits
 
 
-def get_error_message(file_name: Path) -> str:
-    """Return the most important extracted error message."""
-    messages = get_error_messages(file_name)
-    return next(iter(messages or []), "")
+def get_error_message(file_name: Path, err_file_name: Path | None = None) -> str:
+    """
+    Return the most important extracted error message.
+
+    Parameters
+    ----------
+    file_name : Path
+        Path to the ORCA ".out" file.
+    err_file_name : Path | None, default: None
+        Path to the ORCA ".err" file.
+    """
+    messages = get_error_messages(file_name, err_file_name)
+    return next(iter(messages), "")
 
 
 def has_string_in_file(file_name: Path, search_for: str, /, *, strict: bool = True) -> bool:
@@ -129,6 +165,59 @@ def get_float_from_line(
             raise
         else:
             return None
+
+
+def get_lines_with_strings(file_name: Path, /, *search_for: str) -> list[str] | None:
+    """
+    Get the lines of `file_name` that contain any of several strings, in the order of the file.
+
+    Parameters
+    ----------
+    file_name : Path
+        Path to the file that should be searched.
+    *search_for : str
+        Strings that are searched for (case-sensitive).
+
+    Returns
+    -------
+    list[str] | None
+        The matching lines, or None if `file_name` does not exist.
+    """
+    pattern = re.compile("|".join(re.escape(string) for string in search_for))
+    try:
+        lines: list[str] = Grepper(file_name).search(pattern, fallback=[])
+    except FileNotFoundError:
+        return None
+    return lines
+
+
+def get_charge_and_mult_from_input(file_name: Path, /) -> tuple[int, int] | None:
+    """
+    Get charge and multiplicity from the coordinate line (e.g. "* xyz 0 1") of the input file
+    as echoed in the ORCA output. If the output contains several jobs, the last one is used.
+
+    Parameters
+    ----------
+    file_name : Path
+        Path to the ORCA output file.
+
+    Returns
+    -------
+    tuple[int, int] | None
+        Charge and multiplicity, or None if the file does not exist or no coordinate line is found.
+    """
+    try:
+        lines = Grepper(file_name).search(_INPUT_COORDS_CHARGE_MULT, fallback=[])
+    except FileNotFoundError:
+        return None
+
+    if not lines:
+        return None
+
+    match = _INPUT_COORDS_CHARGE_MULT.search(lines[-1])
+    if match is None:
+        return None
+    return int(match.group(1)), int(match.group(2))
 
 
 def get_lines_from_block(
@@ -298,7 +387,8 @@ def has_scf(file_name: Path, /) -> bool:
 
 def has_scf_converged(file_name: Path, /) -> bool:
     """
-    Searches for the message 'SUCCESS' as indicator that the SCF converged.
+    Searches for the message 'SUCCESS' as indicator that the SCF converged,
+    or for the convergence message of the external xtb program.
 
     Parameter
     ---------
@@ -310,7 +400,9 @@ def has_scf_converged(file_name: Path, /) -> bool:
     bool
         True if expression is found in file else False
     """
-    return has_string_in_file(file_name, SCF_CONVERGED)
+    return has_string_in_file(file_name, SCF_CONVERGED) or has_string_in_file(
+        file_name, XTB_SCF_CONVERGED
+    )
 
 
 def has_casscf_converged(file_name: Path, /) -> bool:
@@ -345,3 +437,60 @@ def has_cc_converged(file_name: Path, /) -> bool:
         True if expression is found in file else False
     """
     return has_string_in_file(file_name, CC_CONVERGED)
+
+
+def has_autoci_converged(file_name: Path, /) -> bool:
+    """
+    Searches for the message 'Calculation CONVERGED in X iterations' as indicator that the
+    AUTOCI iterations (e.g. CCSD, CCSD(T)) converged.
+
+    Parameter
+    ---------
+    file_name: Path
+        Name of the output file
+
+    Returns
+    -------
+    bool
+        True if expression is found in file else False
+    """
+    return has_string_in_file(file_name, AUTOCI_CONVERGED)
+
+
+def get_surff_charges(file_name: Path, /) -> list[float] | None:
+    """
+    Get the atomic charges of the last SURFF atom table in `file_name`. SURFF prints this table
+    only at its highest print level.
+
+    Parameters
+    ----------
+    file_name : Path
+        Path to the ORCA output file.
+
+    Returns
+    -------
+    list[float] | None
+        Atomic charges in the order of the atoms, or None if the file does not exist or contains
+        no SURFF atom table.
+    """
+    try:
+        file = file_name.open()
+    except FileNotFoundError:
+        return None
+
+    charges: list[float] | None = None
+    with file:
+        lines = iter(file)
+        for line in lines:
+            if SURFF_ATOM_TABLE in line:
+                # > Skip the line with the units and the separator
+                next(lines, None)
+                next(lines, None)
+                charges = []
+                # > One row per atom ("Atom Z Q ..."), the table ends at an empty line
+                for row in lines:
+                    fields = row.split()
+                    if not fields:
+                        break
+                    charges.append(float(fields[2]))
+    return charges

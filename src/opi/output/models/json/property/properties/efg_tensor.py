@@ -1,9 +1,11 @@
-from pydantic import StrictFloat, StrictStr
+from pydantic import StrictFloat, StrictInt, StrictStr
 
 from opi.output.models.base.get_item import GetItem
 from opi.output.models.base.strict_types import (
     StrictFiniteFloat,
+    StrictMultiplicity,
     StrictNonNegativeFloat,
+    StrictNonNegativeInt,
     StrictPositiveFloat,
     StrictPositiveInt,
 )
@@ -21,7 +23,7 @@ class EfgTensor(GetItem):
         Type and relaxation of density
     numofnucs: StrictPositiveInt | None, default = None
         Number of calculated nuclei
-    nuc: list[StrictPositiveInt] | None, default = None
+    nuc: list[StrictNonNegativeInt] | None, default = None
         list of used nuclei
     elems: list[StrictPositiveInt] | None, default = None
         Atomic number of the nucleus
@@ -39,12 +41,21 @@ class EfgTensor(GetItem):
         iso value of each tensor
     orientation: list[list[tuple[StrictFiniteFloat, StrictFiniteFloat, StrictFiniteFloat]]] | None, default = None
         eigenvectors of each tensor
+    mult: StrictMultiplicity | None, default = None
+        Multiplicity of the density, -1 if ORCA did not assign one (e.g. state-averaged densities)
+    state: StrictInt | None, default = None
+        Electronic state
+    irrep: StrictInt | None, default = None
+        Irreducible representation of the electronic state
     """
 
     method: StrictStr | None = None
     level: StrictStr | None = None
+    mult: StrictMultiplicity | None = None
+    state: StrictInt | None = None
+    irrep: StrictInt | None = None
     numofnucs: StrictPositiveInt | None = None
-    nuc: list[StrictPositiveInt] | None = None
+    nuc: list[StrictNonNegativeInt] | None = None
     elems: list[StrictPositiveInt] | None = None
     isotope: list[StrictPositiveFloat] | None = None
     i: list[StrictNonNegativeFloat] | None = None

@@ -1,5 +1,5 @@
 from opi.input.simple_keywords.base import (
-    SimpleKeyword,
+    ORCAKeyword,
     SimpleKeywordBox,
 )
 
@@ -9,63 +9,73 @@ __all__ = ("BasisOption",)
 class BasisOption(SimpleKeywordBox):
     """Enum to store all simple keywords of type BasisOption."""
 
-    ANOBASIS = SimpleKeyword("anobasis")
-    """SimpleKeyword: Modifies a selected basis."""
-    DECONTRACT = SimpleKeyword("decontract")
-    """SimpleKeyword: Modifies a selected basis."""
-    DECONTRACTAUX = SimpleKeyword("decontractaux")
-    """SimpleKeyword: Modifies a selected basis."""
-    DECONTRACTAUXC = SimpleKeyword("decontractauxc")
-    """SimpleKeyword: Modifies a selected basis."""
-    DECONTRACTAUXJ = SimpleKeyword("decontractauxj")
-    """SimpleKeyword: Modifies a selected basis."""
-    DECONTRACTAUXJK = SimpleKeyword("decontractauxjk")
-    """SimpleKeyword: Modifies a selected basis."""
-    DECONTRACTBAS = SimpleKeyword("decontractbas")
-    """SimpleKeyword: Modifies a selected basis."""
-    DECONTRACTCABS = SimpleKeyword("decontractcabs")
-    """SimpleKeyword: Modifies a selected basis."""
-    NOANOBASIS = SimpleKeyword("noanobasis")
-    """SimpleKeyword: Modifies a selected basis."""
-    NODECONTRACT = SimpleKeyword("nodecontract")
-    """SimpleKeyword: Modifies a selected basis."""
-    NODECONTRACTAUX = SimpleKeyword("nodecontractaux")
-    """SimpleKeyword: Modifies a selected basis."""
-    NODECONTRACTAUXC = SimpleKeyword("nodecontractauxc")
-    """SimpleKeyword: Modifies a selected basis."""
-    NODECONTRACTAUXJ = SimpleKeyword("nodecontractauxj")
-    """SimpleKeyword: Modifies a selected basis."""
-    NODECONTRACTAUXJK = SimpleKeyword("nodecontractauxjk")
-    """SimpleKeyword: Modifies a selected basis."""
-    NODECONTRACTBAS = SimpleKeyword("nodecontractbas")
-    """SimpleKeyword: Modifies a selected basis."""
-    NODECONTRACTCABS = SimpleKeyword("nodecontractcabs")
-    """SimpleKeyword: Modifies a selected basis."""
-    NOUNCONTRACT = SimpleKeyword("nouncontract")
-    """SimpleKeyword: Modifies a selected basis."""
-    NOUNCONTRACTAUX = SimpleKeyword("nouncontractaux")
-    """SimpleKeyword: Modifies a selected basis."""
-    NOUNCONTRACTAUXC = SimpleKeyword("nouncontractauxc")
-    """SimpleKeyword: Modifies a selected basis."""
-    NOUNCONTRACTAUXJ = SimpleKeyword("nouncontractauxj")
-    """SimpleKeyword: Modifies a selected basis."""
-    NOUNCONTRACTAUXJK = SimpleKeyword("nouncontractauxjk")
-    """SimpleKeyword: Modifies a selected basis."""
-    NOUNCONTRACTBAS = SimpleKeyword("nouncontractbas")
-    """SimpleKeyword: Modifies a selected basis."""
-    NOUNCONTRACTCABS = SimpleKeyword("nouncontractcabs")
-    """SimpleKeyword: Modifies a selected basis."""
-    UNCONTRACT = SimpleKeyword("uncontract")
-    """SimpleKeyword: Modifies a selected basis."""
-    UNCONTRACTAUX = SimpleKeyword("uncontractaux")
-    """SimpleKeyword: Modifies a selected basis."""
-    UNCONTRACTAUXC = SimpleKeyword("uncontractauxc")
-    """SimpleKeyword: Modifies a selected basis."""
-    UNCONTRACTAUXJ = SimpleKeyword("uncontractauxj")
-    """SimpleKeyword: Modifies a selected basis."""
-    UNCONTRACTAUXJK = SimpleKeyword("uncontractauxjk")
-    """SimpleKeyword: Modifies a selected basis."""
-    UNCONTRACTBAS = SimpleKeyword("uncontractbas")
-    """SimpleKeyword: Modifies a selected basis."""
-    UNCONTRACTCABS = SimpleKeyword("uncontractcabs")
-    """SimpleKeyword: Modifies a selected basis."""
+    ANOBASIS = ORCAKeyword("anobasis")
+    """ORCAKeyword: Modifies a selected basis."""
+    DECONTRACT = ORCAKeyword("decontract")
+    """ORCAKeyword: Decontract all (orbital and auxiliary) basis sets."""
+    DECONTRACTAUX = ORCAKeyword("decontractaux")
+    """ORCAKeyword: Modifies a selected basis."""
+    DECONTRACTAUXC = ORCAKeyword("decontractauxc")
+    """ORCAKeyword: Decontract the AuxC basis set."""
+    DECONTRACTAUXJ = ORCAKeyword("decontractauxj")
+    """ORCAKeyword: Decontract the AuxJ basis set."""
+    DECONTRACTAUXJK = ORCAKeyword("decontractauxjk")
+    """ORCAKeyword: Decontract the AuxJK basis set."""
+    DECONTRACTBAS = ORCAKeyword("decontractbas")
+    """ORCAKeyword: Decontract the orbital basis sets."""
+    DECONTRACTCABS = ORCAKeyword("decontractcabs")
+    """ORCAKeyword: Modifies a selected basis."""
+    NOANOBASIS = ORCAKeyword("noanobasis")
+    """ORCAKeyword: Modifies a selected basis."""
+    NODECONTRACT = ORCAKeyword("nodecontract")
+    """ORCAKeyword: Modifies a selected basis."""
+    NODECONTRACTAUX = ORCAKeyword("nodecontractaux")
+    """ORCAKeyword: Modifies a selected basis."""
+    NODECONTRACTAUXC = ORCAKeyword("nodecontractauxc")
+    """ORCAKeyword: Do not decontract the AuxC basis."""
+    NODECONTRACTAUXJ = ORCAKeyword("nodecontractauxj")
+    """ORCAKeyword: Do not decontract the AuxJ basis."""
+    NODECONTRACTAUXJK = ORCAKeyword("nodecontractauxjk")
+    """ORCAKeyword: Do not decontract the AuxJK basis."""
+    NODECONTRACTBAS = ORCAKeyword("nodecontractbas")
+    """ORCAKeyword: Do not decontract the basis set."""
+    NODECONTRACTCABS = ORCAKeyword("nodecontractcabs")
+    """ORCAKeyword: Modifies a selected basis."""
+    NOUNCONTRACT = ORCAKeyword("nouncontract")
+    """ORCAKeyword: Modifies a selected basis."""
+    NOUNCONTRACTAUX = ORCAKeyword("nouncontractaux")
+    """ORCAKeyword: Modifies a selected basis."""
+    NOUNCONTRACTAUXC = ORCAKeyword("nouncontractauxc")
+    """ORCAKeyword: Modifies a selected basis."""
+    NOUNCONTRACTAUXJ = ORCAKeyword("nouncontractauxj")
+    """ORCAKeyword: Modifies a selected basis."""
+    NOUNCONTRACTAUXJK = ORCAKeyword("nouncontractauxjk")
+    """ORCAKeyword: Modifies a selected basis."""
+    NOUNCONTRACTBAS = ORCAKeyword("nouncontractbas")
+    """ORCAKeyword: Modifies a selected basis."""
+    NOUNCONTRACTCABS = ORCAKeyword("nouncontractcabs")
+    """ORCAKeyword: Modifies a selected basis."""
+    UNCONTRACT = ORCAKeyword("uncontract")
+    """ORCAKeyword: Modifies a selected basis."""
+    UNCONTRACTAUX = ORCAKeyword("uncontractaux")
+    """ORCAKeyword: Modifies a selected basis."""
+    UNCONTRACTAUXC = ORCAKeyword("uncontractauxc")
+    """ORCAKeyword: Modifies a selected basis."""
+    UNCONTRACTAUXJ = ORCAKeyword("uncontractauxj")
+    """ORCAKeyword: Modifies a selected basis."""
+    UNCONTRACTAUXJK = ORCAKeyword("uncontractauxjk")
+    """ORCAKeyword: Modifies a selected basis."""
+    UNCONTRACTBAS = ORCAKeyword("uncontractbas")
+    """ORCAKeyword: Modifies a selected basis."""
+    UNCONTRACTCABS = ORCAKeyword("uncontractcabs")
+    """ORCAKeyword: Modifies a selected basis."""
+    CHECKAUXDIFFUSE = ORCAKeyword("checkauxdiffuse")
+    """
+    ORCAKeyword: Augment auxiliary basis if diffuse functions are detected in orbital basis (maximum
+    angular momentum 2).
+    """
+    CHECKAUXDIFFUSE_L = ORCAKeyword("checkauxdiffuse(l)")
+    """
+    ORCAKeyword: Augment auxiliary basis if diffuse functions are detected in orbital basis (maximum
+    angular momentum ``L``).
+    """
