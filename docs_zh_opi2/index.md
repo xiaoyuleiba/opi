@@ -4,7 +4,9 @@
 :width: 500
 ```
 
-# ORCA Python 接口（OPI）
+# ORCA Python 接口（OPI 2）
+
+**归档版：适用于 OPI 2 / ORCA 6.1.1。**
 
 这里提供 ORCA Python 接口（OPI）的使用教程。OPI 用于访问量子化学程序包
 [ORCA](https://www.faccts.de/orca/) 的功能，因此建议同时查阅

@@ -2,7 +2,7 @@
   "upstream_repository": "https://github.com/faccts/opi",
   "upstream_commit": "ab7cad88803cde630ddfee07dfcc269d2d5920f4",
   "source_directory": "docs",
-  "translation_directory": "docs_zh",
+  "translation_directory": "docs_zh_opi2",
   "language": "zh_CN",
   "markdown_documents": 6,
   "notebooks": 19,

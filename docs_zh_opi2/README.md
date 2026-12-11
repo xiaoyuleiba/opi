@@ -1,4 +1,4 @@
-# OPI 中文手册源码
+# OPI 2 中文手册（ORCA 6.1.1，归档版）
 
 本目录是 [faccts/opi](https://github.com/faccts/opi) 中 `docs/` 的简体中文译本，依据上游提交 `ab7cad88803cde630ddfee07dfcc269d2d5920f4`。
 
@@ -22,27 +22,25 @@
 
 ## 构建 HTML
 
-要求 Python 3.11 或更高版本。在仓库根目录运行：
+要求 Python 3.11 或更高版本。从本仓库根目录执行下列命令，另建一个锁定的 OPI 2 源码副本，不切换当前分支。**不要在当前 OPI 3 主分支直接构建归档版**，否则 API 参考会来自错误的版本。
 
 ```bash
-cd docs_zh
+archive="$PWD/docs_zh_opi2"
+git clone https://github.com/faccts/opi.git ../opi2-build
+git -C ../opi2-build checkout --detach ab7cad88803cde630ddfee07dfcc269d2d5920f4
+cp -R "$archive" ../opi2-build/
+cd ../opi2-build/docs_zh_opi2
 make html
 ```
 
-Makefile 会创建 `.venv` 并使用仓库的 `pyproject.toml`、`uv.lock` 安装文档依赖。HTML 入口为 `_build/html/index.html`。Notebook 使用已有输出构建，构建过程不会执行其中的 ORCA 计算。
-
-已安装文档依赖时，也可以从仓库根目录直接运行：
-
-```bash
-python -m sphinx -b html docs_zh docs_zh/_build/html
-```
+HTML 入口是 `_build/html/index.html`。Notebook 不会执行。以下其他构建及文档检查同样从上述锁定源码副本运行；示例校验另需按示例 README 使用其对应的源码提交。
 
 ## 其他格式
 
 同一套源码支持 Sphinx 的其他输出格式：
 
 ```bash
-cd docs_zh
+cd docs_zh_opi2
 make singlehtml
 make epub
 make latex
@@ -72,10 +70,10 @@ make latex
 从仓库根目录运行：
 
 ```bash
-python docs_zh/_tools/check_translation.py
+python docs_zh_opi2/_tools/check_translation.py
 ```
 
-检查 Notebook 的代码、输出、元数据、公式和代码块，以及原版资源文件。对中文脚本进行语法编译检查，并比较去除文档字符串后的 Python 抽象语法树，同时核对注释中的公式、代码标识符及引用链接，以确保翻译未改变计算代码。新增上游文档后，按 `docs/` 的相对路径在 `docs_zh/` 中增加译文，并同步 API 译文表。脚本与 Notebook 的上游内容可能不同，翻译脚本时应以脚本自身的步骤编号、路径和说明为准。
+检查 Notebook 的代码、输出、元数据、公式和代码块，以及原版资源文件。对中文脚本进行语法编译检查，并比较去除文档字符串后的 Python 抽象语法树，同时核对注释中的公式、代码标识符及引用链接，以确保翻译未改变计算代码。新增上游文档后，按 `docs/` 的相对路径在 `docs_zh_opi2/` 中增加译文，并同步 API 译文表。脚本与 Notebook 的上游内容可能不同，翻译脚本时应以脚本自身的步骤编号、路径和说明为准。
 
 中文构建沿用上游 AutoAPI 设置。上游存在重复对象描述、交叉引用歧义及社区示例中缺失的 `gwqm9.csv` 链接等构建警告；示例数据链接与已有计算输出予以保留。译本遵循仓库现有的 `LICENSE` 和 `CITATION.cff`，作者及文献引用保持不变。
 

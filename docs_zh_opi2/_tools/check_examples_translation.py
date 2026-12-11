@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""核对 examples_zh 的计算代码与配套文件，不执行量子化学计算。"""
+"""核对 examples_zh_opi2 的计算代码与配套文件，不执行量子化学计算。"""
 
 import ast
 from collections import Counter
@@ -12,7 +12,7 @@ import tokenize
 
 ROOT = Path(__file__).resolve().parents[2]
 SOURCE = ROOT / 'examples'
-TARGET = ROOT / 'examples_zh'
+TARGET = ROOT / 'examples_zh_opi2'
 
 
 class _WithoutDocstrings(ast.NodeTransformer):

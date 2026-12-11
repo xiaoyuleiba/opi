@@ -5,7 +5,7 @@ OPI 提供一个 Python 库，用于访问 ORCA 并处理其计算结果。目�
 可以直接从 PyPI 安装 OPI：
 
 ```
-pip install orca-pi
+pip install "orca-pi==2.0.0"
 ```
 
 也可以从 GitHub 安装：
@@ -13,6 +13,7 @@ pip install orca-pi
 ```
 git clone https://github.com/faccts/opi.git
 cd opi
+git checkout v2.0.0
 python3 -m venv .venv
 source .venv/bin/activate
 python3 -m pip install .
@@ -28,8 +29,8 @@ ORCA 必须从我们的[下载门户](https://www.faccts.de/orca/)（商业用�
 在大多数现代操作系统上，通常可直接通过系统包管理器安装 Open MPI。
 否则，需要从其网站获取合适版本并编译。
 
-**注意：OPI 首次随 ORCA 6.1 引入，不兼容更早版本。
-最低支持的 ORCA 版本始终记录在 [ORCA_MINIMAL_VERSION](https://github.com/faccts/opi/blob/main/src/opi/__init__.py) 中。**
+**本归档适用于 OPI 2 / ORCA 6.1.1，请勿使用当前主分支的 OPI 3。
+最低支持的 ORCA 版本始终记录在 [ORCA_MINIMAL_VERSION](https://github.com/faccts/opi/blob/v2.0.0/src/opi/__init__.py) 中。**
 
 ## 配置文件
 

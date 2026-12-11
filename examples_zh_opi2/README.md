@@ -1,4 +1,4 @@
-# ORCA Python 接口（OPI）示例
+# OPI 2 示例（ORCA 6.1.1，归档版）
 
 本目录是仓库 `examples/` 的简体中文副本，包含 58 个示例的脚本与输入文件。文件名及目录层次与原版一致；教程说明、代码注释和模块文档字符串已翻译，计算代码、运行时字符串及配套数据保持原样。
 
@@ -21,10 +21,10 @@ python3 job.py
 
 - 修改原版示例后，应确保相应测试仍然通过，并同步中文副本。
 - 添加新示例时，请将其加入下方列表，并尽可能添加测试。
-- 可在仓库根目录运行以下完整性检查，验证中文脚本的语法、计算代码及配套文件：
+- 校验时请使用示例所依据的 [OPI 2 提交](https://github.com/xiaoyuleiba/opi/tree/f96cf6eaa05428ca1d1b7700c5bcbd2d55414767)，把本归档目录及 `docs_zh_opi2` 复制到该提交的工作树，再从根目录运行：
 
 ```bash
-python3 docs_zh/_tools/check_examples_translation.py
+python3 docs_zh_opi2/_tools/check_examples_translation.py
 ```
 
 检查允许修改注释和文档字符串，并比较其余 Python 语法树；同时核对公式、行内代码、引用链接及配套文件的二进制内容。检查本身不执行 ORCA 计算。

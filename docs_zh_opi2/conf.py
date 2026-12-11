@@ -92,42 +92,14 @@ author = "FACCTs"
 
 
 origin = Path(__file__).resolve().parent
-full_version = ""
-# > The short X.Y version.
-version_short = ""
-# > Using "main" as fallback
 release_branch = "main"
-# > Disabling git advices
-os.environ["GIT_ADVICE"] = "0"
-try:
-    branch = git_branch(origin)
-    tag = git_exact_tag(origin)
-except (CalledProcessError, TimeoutExpired, OSError):
-    traceback.print_exc()
-    sys.exit(1)
-else:
-    try:
-        release_branch = branch if branch != "HEAD" else "main"
-
-        if tag and tag.startswith("v"):
-            version_string = tag.removeprefix("v")
-            full_version = Version(version_string=version_string)
-            version_short = f"{full_version.major}.{full_version.minor}"
-        else:
-            # Not on a release tag
-            if branch == "main":
-                version_short = "nightly"
-            # on a release branch
-            elif branch.startswith("release/"):
-                # e.g. "release/1.0" -> "1.0"
-                version_short = f"{branch.removeprefix('release/')}"
-            # on a feature branch
-            else:
-                version_short = "dev"
-    except:
-        traceback.print_exc()
-        sys.exit(1)
-
+version_short = "2.0"
+legacy_commit = "ab7cad88803cde630ddfee07dfcc269d2d5920f4"
+if check_output(["git", "rev-parse", "HEAD"], cwd=origin, text=True).strip() != legacy_commit:
+    raise RuntimeError(
+        "OPI 2 中文手册必须在锁定的 OPI 2 源码工作树中构建；"
+        "请参阅 docs_zh_opi2/README.md。这样可避免生成 OPI 3 的 API 参考。"
+    )
 
 # > Language
 language = "zh_CN"
@@ -265,7 +237,7 @@ class InjectNotebookButtons(SphinxTransform):
         html = ""
         if docname.startswith("contents/notebooks/"):
             ipynb_file = f"_static/{docname}.ipynb"
-            github_url = f"https://github.com/xiaoyuleiba/opi/blob/{release_branch}/docs_zh/{docname}.ipynb"
+            github_url = f"https://github.com/xiaoyuleiba/opi/blob/{release_branch}/docs_zh_opi2/{docname}.ipynb"
             html = f"""
             <div class="button-row">
                 <a href="{github_url}" class="orca-btn">在 GitHub 查看 <i class="fab fa-github"></i></a>

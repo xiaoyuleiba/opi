@@ -11,7 +11,7 @@ import tokenize
 
 ROOT = Path(__file__).resolve().parents[2]
 SOURCE = ROOT / 'docs'
-TARGET = ROOT / 'docs_zh'
+TARGET = ROOT / 'docs_zh_opi2'
 
 
 class _WithoutDocstrings(ast.NodeTransformer):

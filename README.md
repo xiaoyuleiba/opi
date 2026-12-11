@@ -56,6 +56,12 @@ Otherwise, a suitable version has to be obtained and compiled from their [websit
 **OPI 3 requires ORCA 7.
 The minimal supported ORCA version is always stored in [ORCA_MINIMAL_VERSION](https://github.com/faccts/opi/blob/main/src/opi/__init__.py)**
 
+## 简体中文资源
+
+| 版本 | 手册与 Jupyter 教程 | 计算示例 |
+| --- | --- | --- |
+| OPI 2 / ORCA 6.1.1（归档） | [中文手册与教程](docs_zh_opi2/) | [中文示例](examples_zh_opi2/) |
+
 ## Documentation
 
 This package comes with a set of tutorials and automatic API reference.
