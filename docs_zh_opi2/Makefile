@@ -1,4 +1,5 @@
 SPHINXOPTS    ?=
+INKSCAPE     ?= $(or $(wildcard /Applications/Inkscape.app/Contents/MacOS/inkscape),inkscape)
 SOURCEDIR     = .
 BUILDDIR      = _build
 VENV_DIR      = .venv
@@ -22,7 +23,7 @@ distclean: clean clean_api
 	rm -rf $(VENV_DIR)/
 
 $(VENV_DIR)/bin/uv:
-	@if [ ! -d "$(VENV_DIR)/bin/activate" ]; then \
+	@if [ ! -f "$(VENV_DIR)/bin/activate" ]; then \
 		python3 -m venv $(VENV_DIR); \
 		source $(VENV_ACTIVATE) && $(PYTHON) -m pip install --upgrade pip; \
 	fi
@@ -31,7 +32,7 @@ $(VENV_DIR)/bin/uv:
 	fi
 
 sphinx: $(VENV_DIR)/bin/uv
-	source $(VENV_ACTIVATE) && $(PYTHON) -m uv sync --active --group docs --no-editable --locked --no-python-downloads
+	source $(VENV_ACTIVATE) && $(VENV_DIR)/bin/uv sync --active --group docs --no-editable --locked --no-python-downloads
 
 auto: sphinx
 	source $(VENV_ACTIVATE) && $(SPHINXAUTO) --re-ignore $(BUILDDIR) $(SOURCEDIR) $(BUILDDIR)/html
@@ -42,8 +43,16 @@ html: sphinx
 # > Phony targets
 .PHONY: auto clean clean_generated distclean html sphinx
 
-# Additional output formats use the same translated source tree.
-singlehtml epub latex: sphinx
+# PDF-only settings are shared with the pinned English documentation.
+pdf latex: sphinx
+	$(PYTHON) _tools/build_pdf.py zh --output "$(BUILDDIR)/latex" --inkscape "$(INKSCAPE)" $(if $(filter latex,$@),--tex-only)
+
+pdf-en latex-en: sphinx
+	$(PYTHON) _tools/build_pdf.py en --output "../docs/$(BUILDDIR)/latex" --inkscape "$(INKSCAPE)" $(if $(filter latex-en,$@),--tex-only)
+
+latexpdf: pdf
+
+singlehtml epub: sphinx
 	source $(VENV_ACTIVATE) && $(SPHINXBUILD) $(SPHINXOPTS) -b $@ . $(BUILDDIR)/$@
 
-.PHONY: singlehtml epub latex
+.PHONY: singlehtml epub latex latex-en pdf pdf-en latexpdf

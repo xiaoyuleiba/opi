@@ -35,18 +35,20 @@ make html
 
 HTML 入口是 `_build/html/index.html`。Notebook 不会执行。以下其他构建及文档检查同样从上述锁定源码副本运行；示例校验另需按示例 README 使用其对应的源码提交。
 
-## 其他格式
+## 中英文 PDF（LuaLaTeX）
 
-同一套源码支持 Sphinx 的其他输出格式：
+在上面锁定的 OPI 2 工作树里，从根目录运行：
 
 ```bash
-cd docs_zh_opi2
-make singlehtml
-make epub
-make latex
+make -C docs_zh_opi2 pdf      # docs_zh_opi2/_build/latex/OPI-2-zh.pdf
+make -C docs_zh_opi2 pdf-en   # docs/_build/latex/OPI-2-en.pdf
 ```
 
-对应输出位于 `_build/singlehtml/`、`_build/epub/`、`_build/latex/`。`latex` 生成 LaTeX 源码；编译中文 PDF 还需要安装支持中文的 TeX 环境与字体，例如使用 XeLaTeX。
+需要 LuaLaTeX、latexmk、makeindex、Inkscape，以及完整的 TeX Live（macOS 上可用完整 MacTeX）。中文使用 CTeX、LuaTeX-ja 和 Fandol；两版均使用 Latin Modern 与 DejaVu。Inkscape 默认从 macOS 应用目录或 PATH 查找，也可用 `INKSCAPE=/path/to/inkscape` 指定。
+
+两版统一使用 A4 竖版。Sphinx 将长代码和 Notebook 文本输出自动换行，必要时在长标识符内部断行，无需局部横置页。此设置不修改原 Notebook 或代码，也不执行 ORCA。仅在 HTML 中运行的交互式三维视图不进入 PDF。
+
+只生成 LaTeX 源码可用 `make -C docs_zh_opi2 latex`（中文）和 `make -C docs_zh_opi2 latex-en`（英文）。其他格式仍可在归档目录运行 `make singlehtml` 或 `make epub`。
 
 ## 术语约定
 
